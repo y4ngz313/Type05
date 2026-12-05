@@ -1,0 +1,18 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.dll
+*.pdb
+*.deps.json
+*.exe
+*.zip
+*.log
+*.bak*
+deploy/
+
+# Local dependency and reference DLLs.
+src/**/libs/
+src/**/lib/
+src/**/refs/

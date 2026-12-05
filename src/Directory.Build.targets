@@ -1,0 +1,156 @@
+<Project>
+  <!-- Shared Release deploy for every creature project.
+
+       Per-project inputs (set in the creature csproj):
+         BundleFileName       file name the plugin loads beside its DLL; the
+                              deploy always writes $(DeployTarget)\$(BundleFileName).
+         BundleFallbackPath   bundle used when runtime-assets has no
+                              $(BundleFileName) (a local Unity build output).
+         CopyToUnityPlugins   'false' skips mirroring the DLL into
+                              $(UnityPluginsDir). Defaults to true.
+         DeployLooseAsset     items copied beside the DLL. Metadata:
+                              DeploySubdir (relative folder under DeployTarget,
+                              with trailing backslash, may be empty) and
+                              CopyToUnityPlugins ('true' also mirrors the file
+                              into UnityPluginsDir).
+         ThunderstorePackage  the package of release/packages.psd1 that ships
+                              the project. Defaults to Anomalies. -->
+  <PropertyGroup>
+    <CopyToUnityPlugins Condition="'$(CopyToUnityPlugins)' == ''">true</CopyToUnityPlugins>
+    <BundleSourcePath Condition="'$(BundleSourcePath)' == '' and '$(BundleFileName)' != '' and Exists('$(RuntimeAssetsDir)$(BundleFileName)')">$(RuntimeAssetsDir)$(BundleFileName)</BundleSourcePath>
+    <BundleSourcePath Condition="'$(BundleSourcePath)' == ''">$(BundleFallbackPath)</BundleSourcePath>
+    <ThunderstorePackage Condition="'$(ThunderstorePackage)' == ''">Anomalies</ThunderstorePackage>
+  </PropertyGroup>
+
+  <!-- The Release deploy folder in the Gale profile. Gale names a locally
+       imported package's plugin directory after the package, so a project
+       deploys into the folder of its own package. Earlier Anomalies imports
+       may still use `Y4NGZMonsters` or the hand-made `y4ngz-Y4NGZMonsters`
+       directory. Deploying into a directory the profile does not load is
+       silent, so Anomalies prefers its folder when present and retains the
+       legacy fallbacks. A command-line DeployTarget wins over all of these. -->
+  <PropertyGroup Condition="'$(DeployTarget)' == '' and '$(TestProfileRoot)' != ''">
+    <DeployTarget Condition="'$(ThunderstorePackage)' != 'Anomalies'">$(BepInExPlugins)\$(ThunderstorePackage)</DeployTarget>
+    <DeployTarget Condition="'$(DeployTarget)' == '' and Exists('$(BepInExPlugins)\Anomalies')">$(BepInExPlugins)\Anomalies</DeployTarget>
+    <DeployTarget Condition="'$(DeployTarget)' == '' and Exists('$(BepInExPlugins)\Y4NGZMonsters')">$(BepInExPlugins)\Y4NGZMonsters</DeployTarget>
+    <DeployTarget Condition="'$(DeployTarget)' == ''">$(BepInExPlugins)\y4ngz-Y4NGZMonsters</DeployTarget>
+  </PropertyGroup>
+
+  <!-- Post-build: patch the DLL with netcode-patch (so [ServerRpc]/[ClientRpc]
+       methods get the runtime serialization codegen), then deploy.
+       Flags:
+         -uv 2022.3.9   Unity version. Must match a unity-v* dir in the
+                        patcher's global-tool store and the game's Unity build.
+         -nv 1.12.0     NGO version arg for netcode-patch. The game ships NGO
+                        1.12.2; 1.12.0 is the value proven in-game. Whether
+                        1.12.0 and 1.12.2 produce identical patches is not
+                        verified; this matches the working invariant.
+         -tv 1.0.0      Unity Transport version (only one shipped under 1.12.x).
+       Without these flags the CLI defaults to -nv 1.5.2, which emits an old IL
+       pattern (writes to NetworkManager.__rpc_func_table, a vestigial flat dict
+       in NGO 1.12.x). 1.12.x reads from NetworkBehaviour.__rpc_func_table[Type],
+       populated via __initializeRpcs() override → __registerRpc() calls.
+       Passing every ReferencePathWithRefAssemblies path lets the patcher resolve
+       Assembly-CSharp, Unity.Netcode.Runtime, etc. for IL emission. -->
+  <Target Name="NetcodePatchAndDeploy" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Error Condition="'$(BundleFileName)' == ''" Text="$(MSBuildProjectName): BundleFileName is not set; the shared deploy needs it." />
+
+    <Exec Command="netcode-patch -uv 2022.3.9 -nv 1.12.0 -tv 1.0.0 &quot;$(TargetPath)&quot; @(ReferencePathWithRefAssemblies->'&quot;%(Identity)&quot;', ' ')"
+          IgnoreExitCode="false"
+          ContinueOnError="false" />
+
+    <!-- netcode-patch records the absolute PDB path in the DLL; map it before any copy. -->
+    <MapPatchedPdbPath AssemblyPath="$(TargetPath)" RepoRoot="$(MSBuildThisFileDirectory).." />
+
+    <ItemGroup>
+      <_UnityPluginsLooseAsset Include="@(DeployLooseAsset)" Condition="'%(DeployLooseAsset.CopyToUnityPlugins)' == 'true'" />
+    </ItemGroup>
+
+    <MakeDir Directories="$(DeployTarget)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployTarget)" />
+    <Warning Condition="!Exists('$(BundleSourcePath)')"
+             Text="$(MSBuildProjectName): bundle not found (BundleSourcePath='$(BundleSourcePath)'); $(BundleFileName) was not deployed to $(DeployTarget)." />
+    <Copy SourceFiles="$(BundleSourcePath)" DestinationFiles="$(DeployTarget)\$(BundleFileName)" Condition="Exists('$(BundleSourcePath)')" />
+    <Copy SourceFiles="@(DeployLooseAsset)"
+          DestinationFiles="@(DeployLooseAsset->'$(DeployTarget)\%(DeploySubdir)%(RecursiveDir)%(Filename)%(Extension)')"
+          Condition="'@(DeployLooseAsset)' != ''" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(UnityPluginsDir)" Condition="'$(CopyToUnityPlugins)' == 'true'" />
+    <Copy SourceFiles="@(_UnityPluginsLooseAsset)" DestinationFolder="$(UnityPluginsDir)"
+          Condition="'$(CopyToUnityPlugins)' == 'true' and '@(_UnityPluginsLooseAsset)' != ''" />
+    <Message Text="Deployed $(TargetName) to: $(DeployTarget)" Importance="high" />
+  </Target>
+
+  <!-- netcode-patch records the absolute path of the PDB it writes in the DLL's CodeView
+       entry, which PathMap cannot reach. Finds that entry through the PE debug directory and
+       rewrites its path under RepoRoot to /_/ in place (same length, only the path bytes
+       change). Fails the build on a malformed PE or if the DLL still holds the repo root or
+       a user-profile path afterwards. -->
+  <UsingTask TaskName="MapPatchedPdbPath" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <AssemblyPath ParameterType="System.String" Required="true" />
+      <RepoRoot ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        byte[] bytes = File.ReadAllBytes(AssemblyPath);
+        string root = Path.GetFullPath(RepoRoot).TrimEnd('\\', '/');
+        int Rd(int off, int n)
+        {
+            if (off < 0 || off > bytes.Length - n) throw new InvalidDataException("offset " + off + " is outside the file");
+            return n == 2 ? BitConverter.ToUInt16(bytes, off) : BitConverter.ToInt32(bytes, off);
+        }
+        try
+        {
+            int lfanew = Rd(0x3C, 4);
+            if (Rd(lfanew, 4) != 0x4550) throw new InvalidDataException("no PE signature");
+            int sections = Rd(lfanew + 6, 2), opt = lfanew + 24, optSize = Rd(lfanew + 20, 2), magic = Rd(opt, 2);
+            if (magic != 0x10B && magic != 0x20B) throw new InvalidDataException("unknown optional header magic");
+            int dd = opt + (magic == 0x10B ? 96 : 112) + 6 * 8;
+            if (dd + 8 > opt + optSize) throw new InvalidDataException("optional header has no debug directory slot");
+            int rva = Rd(dd, 4), size = Rd(dd + 4, 4), dirOff = -1;
+            if (size < 0 || size % 28 != 0) throw new InvalidDataException("malformed debug directory (size " + size + ")");
+            for (int k = 0, s = opt + optSize; size > 0 && dirOff < 0 && k < sections; k++, s += 40)
+            {
+                int va = Rd(s + 12, 4);
+                if (rva >= va && rva - va < Math.Max(Rd(s + 8, 4), Rd(s + 16, 4))) dirOff = Rd(s + 20, 4) + rva - va;
+            }
+            if (size > 0 && dirOff < 0) throw new InvalidDataException("debug directory is not inside a section");
+            if (size > bytes.Length - dirOff) throw new InvalidDataException("malformed debug directory (size " + size + " does not fit the file)");
+            bool changed = false;
+            for (int e = dirOff; size > 0 && e + 28 <= dirOff + size; e += 28)
+            {
+                if (Rd(e + 12, 4) != 2) continue;
+                int dataSize = Rd(e + 16, 4), ptr = Rd(e + 24, 4);
+                if (Rd(ptr, 4) != 0x53445352 || dataSize <= 24 || dataSize > bytes.Length - ptr) throw new InvalidDataException("malformed CodeView entry");
+                int start = ptr + 24, end = Array.IndexOf(bytes, (byte)0, start, dataSize - 24);
+                if (end < 0) throw new InvalidDataException("CodeView path has no terminator");
+                string path = Encoding.UTF8.GetString(bytes, start, end - start);
+                if (!path.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)) continue;
+                byte[] mapped = Encoding.UTF8.GetBytes("/_/" + path.Substring(root.Length + 1).Replace('\\', '/'));
+                if (mapped.Length > end - start) throw new InvalidDataException("mapped PDB path '" + Encoding.UTF8.GetString(mapped) + "' does not fit the " + (end - start) + " bytes of the recorded path");
+                Array.Clear(bytes, start, end - start);
+                Array.Copy(mapped, 0, bytes, start, mapped.Length);
+                Log.LogMessage(MessageImportance.High, "MapPatchedPdbPath: {0}: {1} -> {2}", AssemblyPath, path, Encoding.UTF8.GetString(mapped));
+                changed = true;
+            }
+            if (changed) File.WriteAllBytes(AssemblyPath, bytes);
+        }
+        catch (Exception ex)
+        {
+            Log.LogError("{0}: cannot map the PDB path: {1}", AssemblyPath, ex.Message);
+            return false;
+        }
+        foreach (string text in new[] { Encoding.UTF8.GetString(bytes), Encoding.Unicode.GetString(bytes), bytes.Length > 1 ? Encoding.Unicode.GetString(bytes, 1, bytes.Length - 1) : "" })
+        {
+            if (text.IndexOf(root, StringComparison.OrdinalIgnoreCase) >= 0 || text.IndexOf(":\\Users\\", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Log.LogError("{0} still holds a build-machine path after netcode-patch ({1} or :\\Users\\).", AssemblyPath, root);
+                return false;
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+</Project>

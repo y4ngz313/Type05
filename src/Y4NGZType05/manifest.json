@@ -1,0 +1,11 @@
+{
+  "name": "Y4NGZType05",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/y4ngz313/Type05",
+  "description": "Adds Type-05, a slow patrol machine that wakes among standing bodies and never stops hunting.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305",
+    "TeamXiaolan-DawnLib-0.9.25",
+    "Y4NGZ313-Y4NGZCore-1.0.14"
+  ]
+}

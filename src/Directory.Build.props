@@ -1,0 +1,135 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\*.cs"
+             Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Machine-local paths shared by every creature project. Each can be
+       overridden on the command line (release/stage-y4ngz-monsters.ps1 passes
+       DeployTarget, UnityPluginsDir, TestProfileRoot and the BepInEx folders).
+       The default DeployTarget depends on the project's package, so
+       Directory.Build.targets sets it after the project file. -->
+  <PropertyGroup>
+    <GameManagedDir>C:\Program Files (x86)\Steam\steamapps\common\Lethal Company\Lethal Company_Data\Managed</GameManagedDir>
+    <TestProfileRoot>$(Y4NGZ_GALE_PROFILE)</TestProfileRoot>
+    <BepInExCore Condition="'$(BepInExCore)' == '' and '$(TestProfileRoot)' != ''">$(TestProfileRoot)\BepInEx\core</BepInExCore>
+    <BepInExPlugins Condition="'$(BepInExPlugins)' == '' and '$(TestProfileRoot)' != ''">$(TestProfileRoot)\BepInEx\plugins</BepInExPlugins>
+    <DawnLibPath Condition="'$(DawnLibPath)' == '' and '$(BepInExPlugins)' != ''">$(BepInExPlugins)\TeamXiaolan-DawnLib\DawnLib\com.github.teamxiaolan.dawnlib.dll</DawnLibPath>
+    <Y4NGZCorePath Condition="'$(Y4NGZCorePath)' == '' and '$(BepInExPlugins)' != ''">$(BepInExPlugins)\Y4NGZCore\Y4NGZCore.dll</Y4NGZCorePath>
+    <!-- Unity project that bakes the creature AI components into prefabs;
+         the Release deploy mirrors the DLL there (see CopyToUnityPlugins). -->
+    <UnityPluginsDir>C:\Unity\Projects\LethalModAssets_v2\Assets\Plugins</UnityPluginsDir>
+    <RuntimeAssetsDir>$(MSBuildThisFileDirectory)..\runtime-assets\</RuntimeAssetsDir>
+  </PropertyGroup>
+
+  <!-- In Release the compiler records source and PDB paths under /_/ instead of this machine's checkout
+       path; netcode-patched DLLs get the same through MapPatchedPdbPath in src\Directory.Build.targets. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PathMap>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))=/_/</PathMap>
+  </PropertyGroup>
+
+  <!-- Compile-only discovery never sets TestProfileRoot, BepInExPlugins or DeployTarget. -->
+  <Target Name="Y4NGZResolveProfileReferences"
+          AfterTargets="ResolveTargetingPackAssets"
+          BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Y4NGZBepInExCandidate Include="$(AppData)\com.kesomannen.gale\lethal-company\profiles\*\BepInEx\core\BepInEx.dll"
+                             Condition="'$(BepInExCore)' == ''" />
+      <Y4NGZDawnLibCandidate Include="$(AppData)\com.kesomannen.gale\lethal-company\profiles\*\BepInEx\plugins\TeamXiaolan-DawnLib\DawnLib\com.github.teamxiaolan.dawnlib.dll"
+                             Condition="'$(DawnLibPath)' == ''" />
+      <Y4NGZCoreCandidate Include="$(AppData)\com.kesomannen.gale\lethal-company\profiles\*\BepInEx\plugins\*\Y4NGZCore.dll"
+                          Condition="'$(Y4NGZCorePath)' == '' and '@(Reference->WithMetadataValue('Identity', 'Y4NGZCore'))' != ''" />
+    </ItemGroup>
+    <PropertyGroup>
+      <Y4NGZBepInExFallback>%(Y4NGZBepInExCandidate.FullPath)</Y4NGZBepInExFallback>
+      <DawnLibPath Condition="'$(DawnLibPath)' == ''">%(Y4NGZDawnLibCandidate.FullPath)</DawnLibPath>
+      <Y4NGZCorePath Condition="'$(Y4NGZCorePath)' == ''">%(Y4NGZCoreCandidate.FullPath)</Y4NGZCorePath>
+    </PropertyGroup>
+    <Error Condition="'$(BepInExCore)' == '' and '$(Y4NGZBepInExFallback)' == ''"
+           Text="BepInEx references not found: install BepInEx in a Gale profile, or pass -p:BepInExCore=&lt;core folder&gt;." />
+    <Error Condition="'$(DawnLibPath)' == ''"
+           Text="DawnLib reference not found: install TeamXiaolan-DawnLib in a Gale profile, or pass -p:DawnLibPath=&lt;DLL path&gt;." />
+    <Error Condition="'$(Y4NGZCorePath)' == '' and '@(Reference->WithMetadataValue('Identity', 'Y4NGZCore'))' != ''"
+           Text="Y4NGZCore reference not found: install Y4NGZCore in a Gale profile, or pass -p:Y4NGZCorePath=&lt;DLL path&gt;." />
+    <ItemGroup>
+      <Reference Condition="'%(Reference.Identity)' == 'BepInEx' and '$(BepInExCore)' == ''">
+        <HintPath>$(Y4NGZBepInExFallback)</HintPath>
+      </Reference>
+      <Reference Condition="'%(Reference.Identity)' == '0Harmony' and '$(BepInExCore)' == ''">
+        <HintPath>$([System.IO.Path]::GetDirectoryName('$(Y4NGZBepInExFallback)'))\0Harmony.dll</HintPath>
+      </Reference>
+      <Reference Condition="'%(Reference.Identity)' == 'DawnLib'">
+        <HintPath>$(DawnLibPath)</HintPath>
+      </Reference>
+      <Reference Condition="'%(Reference.Identity)' == 'Y4NGZCore'">
+        <HintPath>$(Y4NGZCorePath)</HintPath>
+      </Reference>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="ValidateGaleProfile"
+          BeforeTargets="NetcodePatchAndDeploy"
+          Condition="'$(Configuration)' == 'Release'">
+    <Error Condition="'$(DeployTarget)' == ''" Text="Y4NGZ_GALE_PROFILE is not set (full Gale profile folder path) and no -p:TestProfileRoot was passed; deploying to 'Current' is retired (#714)." />
+  </Target>
+
+  <!-- Compile-only references every creature uses. Project-specific modules
+       stay in the creature csproj. -->
+  <ItemGroup>
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExCore)\BepInEx.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameManagedDir)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="UnityEngine.AIModule">
+      <HintPath>$(GameManagedDir)\UnityEngine.AIModule.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>$(GameManagedDir)\UnityEngine.AnimationModule.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(GameManagedDir)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(GameManagedDir)\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>$(GameManagedDir)\UnityEngine.AudioModule.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="Unity.Netcode.Runtime">
+      <HintPath>$(GameManagedDir)\Unity.Netcode.Runtime.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Reference Include="DawnLib">
+      <HintPath>$(DawnLibPath)</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+  </ItemGroup>
+</Project>

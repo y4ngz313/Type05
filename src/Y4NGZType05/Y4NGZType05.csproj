@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Y4NGZType05</AssemblyName>
+    <RootNamespace>Y4NGZType05</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Unity editor scripts are authored here but never compiled into the plugin. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Editor\**;unity\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <!-- Shared compile references and Release deployment live in Directory.Build.props/targets.
+       The bundle ships from runtime-assets; the fallback is the promoted build output. -->
+  <PropertyGroup>
+    <ThunderstorePackage>Type05</ThunderstorePackage>
+    <BundleFileName>y4ngztype05.bundle</BundleFileName>
+    <BundleFallbackPath>C:\Lethal Company Modding\Monsters\Assets\Type05\Bundle\y4ngztype05.bundle</BundleFallbackPath>
+    <!-- The bundle carries no plugin script, so Unity never needs this DLL. -->
+    <CopyToUnityPlugins>false</CopyToUnityPlugins>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The dormant start's round, roll and spawn patches. -->
+    <Reference Include="0Harmony">
+      <HintPath>$(BepInExCore)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <!-- The shared round-reset patch class; outside the src\Shared glob because it needs 0Harmony. -->
+    <Compile Include="..\Shared\Harmony\RoundResetPatches.cs" Link="Shared\RoundResetPatches.cs" />
+    <!-- The dormant bodies are placed through Y4NGZCore's interior placement. -->
+    <Reference Include="Y4NGZCore">
+      <HintPath>$(Y4NGZCorePath)</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <!-- The placement plan and its tile exclusions use DunGen tiles. -->
+    <Reference Include="DunGen">
+      <HintPath>$(GameManagedDir)\DunGen.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <!-- The head lamp is an HDRP spot light. -->
+    <Reference Include="Unity.RenderPipelines.HighDefinition.Runtime">
+      <HintPath>$(GameManagedDir)\Unity.RenderPipelines.HighDefinition.Runtime.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <!-- The voice check reads the local player's speaking from Dissonance, as vanilla does. -->
+    <Reference Include="DissonanceVoip">
+      <HintPath>$(GameManagedDir)\DissonanceVoip.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <!-- The scan movie plays through a VideoPlayer. -->
+    <Reference Include="UnityEngine.VideoModule">
+      <HintPath>$(GameManagedDir)\UnityEngine.VideoModule.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <!-- The blood drops are one ParticleSystem per robot. -->
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>$(GameManagedDir)\UnityEngine.ParticleSystemModule.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <!-- The weld prompt shows the player's bound Interact key; the Unity half of Shared\ActionBindingLabel.cs. -->
+    <Reference Include="Unity.InputSystem">
+      <HintPath>$(GameManagedDir)\Unity.InputSystem.dll</HintPath>
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </Reference>
+    <Compile Include="..\Shared\InputSystem\LocalActionLabel.cs" Link="Shared\LocalActionLabel.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Vanilla's private EnemyAI yaw fields; outside the src\Shared glob because it needs 0Harmony. -->
+    <Compile Include="..\Shared\Harmony\VanillaEnemyYaw.cs" Link="Shared\VanillaEnemyYaw.cs" />
+  </ItemGroup>
+</Project>
