@@ -252,7 +252,10 @@ namespace Y4NGZType05
                         if (_hurtSpeed > 0f)
                             ForceTransformSend();
                         _hurtSpeed = 0f;
-                        ContinueAfterStop(SenseNext.FreshStop, end);
+                        if (IsAfterlifePossessed)
+                            ReturnPossessedIdle(end);
+                        else
+                            ContinueAfterStop(SenseNext.FreshStop, end);
                     }
 
                     return true;
@@ -271,7 +274,10 @@ namespace Y4NGZType05
                     if (Type05ClipPlan.WakeDone(state, clipNow, wakeLength))
                     {
                         _rebooting = false;
-                        StartLoop(state.ClipStartTime + wakeLength);
+                        if (IsAfterlifePossessed)
+                            ResumePossessedAfterReboot(state.ClipStartTime + wakeLength);
+                        else
+                            StartLoop(state.ClipStartTime + wakeLength);
                         Type05State resumed = State;
                         Plugin.Log.LogInfo(
                             $"[Type05] damage resumed robot={NetworkObjectId} cycle={_cycle} phase={resumed.Phase} sense={resumed.SensePhase}");

@@ -95,6 +95,7 @@ namespace Y4NGZType05
         private double _launchTime;
         private int _launchDamage;
         private float _launchSlowSeconds;
+        private bool _launchAllowLethal = true;
         private Vector3 _flightOrigin;
         private Vector3 _flightHorizontal;
         private float _flightVertical;
@@ -238,7 +239,7 @@ namespace Y4NGZType05
 
         /// <summary>The victim's own machine flies the launch, keeping the throw's damage it carries for the landing, takes the damage or is killed, each once.</summary>
         internal void OnEffect(int serial, int slot, ulong clientId, Type05CatchEffect effect, Vector3 origin, float yaw, float speed, float lift,
-            double launchTime, int damage, float slowSeconds)
+            double launchTime, int damage, float slowSeconds, bool allowLethal = true)
         {
             if (_robot == null || !VictimRpc.IsLocalVictim(clientId))
                 return;
@@ -260,13 +261,13 @@ namespace Y4NGZType05
                 return;
 
             if (effect == Type05CatchEffect.Launch)
-                Launch(local, origin, yaw, speed, lift, launchTime, damage, slowSeconds);
+                Launch(local, origin, yaw, speed, lift, launchTime, damage, slowSeconds, allowLethal);
             else if (effect == Type05CatchEffect.Kill)
                 Kill(local, serial);
             else
             {
                 if (damage > 0)
-                    TakeDamage(local, serial, damage, "message");
+                    TakeDamage(local, serial, damage, allowLethal, "message");
                 if (!_holding && slowSeconds > 0f && !local.isPlayerDead)
                     BeginSlow(local, serial, slowSeconds);
             }
@@ -651,12 +652,13 @@ namespace Y4NGZType05
 
         // The launch: no fall damage builds, the player steps to the host's origin when the way is clear and near, and
         // flies from where they stand, noting whether that is inside the level. The throw's damage waits for the landing.
-        private void Launch(PlayerControllerB local, Vector3 origin, float yaw, float speed, float lift, double launchTime, int damage, float slowSeconds)
+        private void Launch(PlayerControllerB local, Vector3 origin, float yaw, float speed, float lift, double launchTime, int damage, float slowSeconds, bool allowLethal)
         {
             _launched = true;
             _launchTime = launchTime;
             _launchDamage = damage;
             _launchSlowSeconds = slowSeconds;
+            _launchAllowLethal = allowLethal;
             _landed = false;
             _flightTime = 0f;
             local.ResetFallGravity();
@@ -724,15 +726,17 @@ namespace Y4NGZType05
                 $"[Type05] catch landed robot {_robotId} serial {_holdSerial} peer {Peer} distance {travel.magnitude:F2} flight {_flightTime:F2}"));
             _robot.SendCatchStatus(_holdSerial, Type05CatchStatus.Landed);
             if (_launchDamage > 0 && _ledger.TryApply(_holdSerial, Type05CatchEffect.Damage, state.CatchSerial, state.CatchStage))
-                TakeDamage(local, _holdSerial, _launchDamage, "landing");
+                TakeDamage(local, _holdSerial, _launchDamage, _launchAllowLethal, "landing");
         }
 
         // The local player takes a catch's damage as a Crushing hit, at the landing or from the host's Damage message.
-        private void TakeDamage(PlayerControllerB local, int serial, int amount, string at)
+        private void TakeDamage(PlayerControllerB local, int serial, int amount, bool allowLethal, string at)
         {
-            local.DamagePlayer(amount, true, true, CauseOfDeath.Crushing, 0, false, Vector3.zero);
+            int applied = Y4NGZMonsters.Shared.Possession.PossessionMath.CapDamage(amount, local.health, allowLethal);
+            if (applied > 0)
+                local.DamagePlayer(applied, true, true, CauseOfDeath.Crushing, 0, false, Vector3.zero);
             Plugin.Log.LogInfo(FormattableString.Invariant(
-                $"[Type05] victim damage robot {_robotId} serial {serial} amount {amount} at {at}"));
+                $"[Type05] victim damage robot {_robotId} serial {serial} amount {applied} (raw {amount}, lethal {Type05AI.Flag(allowLethal)}) at {at}"));
         }
 
         // The local hold ends where the player is: the serial closes, the flags clear while they name this robot, the view

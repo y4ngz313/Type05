@@ -17,6 +17,7 @@ namespace Y4NGZType05
     [BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
     [BepInDependency(DawnLib.PLUGIN_GUID, BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("com.y4ngz.core", BepInDependency.DependencyFlags.HardDependency)]
+    [BepInDependency(Type05CctvBridge.PluginGuid, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal const string BundleFilename = "y4ngztype05.bundle";
@@ -139,6 +140,7 @@ namespace Y4NGZType05
                 if (!ModConfig.Enabled.Value)
                     Log.LogInfo($"{PluginInfo.PLUGIN_NAME}: registered network prefabs; spawning disabled by config.");
                 Log.LogInfo($"{PluginInfo.PLUGIN_NAME} v{PluginInfo.PLUGIN_VERSION} loaded. Registered as '{DawnNamespace}:{DawnEnemyKey}'.");
+                Type05PossessionDriver.Register(Log);
                 _lifetime.MarkHostActivated();
             }
             catch (Exception e)
@@ -161,6 +163,7 @@ namespace Y4NGZType05
 
         private void TearDown(TeardownReason reason)
         {
+            Type05PossessionDriver.Unregister();
             try
             {
                 _harmony?.UnpatchSelf();

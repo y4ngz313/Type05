@@ -78,5 +78,9 @@
   <ItemGroup>
     <!-- Vanilla's private EnemyAI yaw fields; outside the src\Shared glob because it needs 0Harmony. -->
     <Compile Include="..\Shared\Harmony\VanillaEnemyYaw.cs" Link="Shared\VanillaEnemyYaw.cs" />
+    <!-- Shared Afterlife external possession registrar, NavMesh steering and math helpers. -->
+    <Compile Include="..\Shared\Possession\ExternalPossessionRegistrar.cs" Link="Shared\ExternalPossessionRegistrar.cs" />
+    <Compile Include="..\Shared\Possession\PossessionAgentSteering.cs" Link="Shared\PossessionAgentSteering.cs" />
+    <Compile Include="..\Shared\Possession\PossessionMath.cs" Link="Shared\PossessionMath.cs" />
   </ItemGroup>
 </Project>

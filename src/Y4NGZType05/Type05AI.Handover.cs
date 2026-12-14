@@ -382,6 +382,12 @@ namespace Y4NGZType05
         /// </summary>
         private void ResumeAfterHandover(double ruleNow, double clipNow)
         {
+            if (IsAfterlifePossessed)
+            {
+                ResumePossessedAfterHandover(ruleNow, clipNow);
+                return;
+            }
+
             int slot = Type05State.NoTarget;
             ulong client = 0UL;
             if (_hunt.Active)

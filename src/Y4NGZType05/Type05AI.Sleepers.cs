@@ -512,5 +512,106 @@ namespace Y4NGZType05
             Plugin.Log.LogInfo(FormattableString.Invariant(
                 $"[Type05] handover ambush robot {NetworkObjectId} at {ruleNow:F3} gen {_ledger.Generation}: {what}, reason {reason}, watch ({_ambushWatch.x:F2}, {_ambushWatch.y:F2}, {_ambushWatch.z:F2}), until {_ambushUntil:F3}"));
         }
+
+        // Host, while possessed: checks whether an eligible dormant body hears noise without triggering a handover.
+        private bool CheckSleeperNoiseAlert(in Type05Noise noise, double clipNow, out int body)
+        {
+            body = Type05State.NoBody;
+            if (!SleepersSense || noise.Source == Type05NoiseSource.BodyImpact
+                || !Type05SightObservation.Finite(noise.Position) || !float.IsFinite(noise.Loudness))
+                return false;
+
+            Type05SensesSettings settings = HearingSettings();
+            float range = Type05Hearing.Range(noise.Loudness, noise.Kind, settings);
+            _heardNoise = noise;
+            _heardSettings = settings;
+            int hearer = Type05HandoverRules.PickHearer(_ledger, noise.Position, ToPoint(transform.position), range, clipNow,
+                _handoverIndices, _handoverSquared, _bodyHears);
+            if (hearer < 0 || hearer == _ledger.Current)
+                return false;
+
+            body = hearer;
+            return true;
+        }
+
+        // Host, while possessed: polls dormant bodies for nearby living players every ProximityTick and raises a live
+        // sleeper alert on dwell instead of yanking control away via an autonomous handover.
+        private void PollSleeperProximityAlert(double ruleNow, double clipNow)
+        {
+            if (!SleepersSense || ruleNow < _proximityCheckAt)
+                return;
+
+            _proximityCheckAt = ruleNow + Type05HandoverTuning.ProximityTick;
+            StartOfRound round = StartOfRound.Instance;
+            if (round == null)
+                return;
+
+            PlayerControllerB[] players = round.allPlayerScripts;
+            int mask = round.collidersAndRoomMaskAndDefault;
+            float radius = Plugin.ModConfig.ProximityWake.Value;
+            Vector3 eyeOffset = EyeOffset();
+            int best = -1;
+            int bestSlot = Type05State.NoTarget;
+            ulong bestClient = 0UL;
+            float bestSquared = float.PositiveInfinity;
+            int slots = Math.Min(players.Length, _proximityTracks.Length);
+            for (int slot = 0; slot < slots; slot++)
+            {
+                PlayerControllerB player = players[slot];
+                if (player == null || !player.isPlayerControlled || player.isPlayerDead)
+                {
+                    _proximityTracks[slot].Known = false;
+                    continue;
+                }
+
+                ulong client = player.actualClientId;
+                Vector3 feet = player.transform.position;
+                float speed = ProximitySpeed(slot, client, feet, ruleNow);
+                if (!CatchTargetable(slot, player) || player.gameplayCamera == null)
+                    continue;
+
+                Transform camera = player.gameplayCamera.transform;
+                Vector3 eyes = camera.position;
+                bool probed = false;
+                bool hidden = false;
+                for (int body = 0; body < _ledger.Count; body++)
+                {
+                    if (!_ledger.Eligible(body, clipNow))
+                        continue;
+
+                    ref readonly Type05BodyState shown = ref _ledger.Record(body).Shown;
+                    float squared = (feet - new Vector3(shown.X, shown.Y, shown.Z)).sqrMagnitude;
+                    if (!Type05HandoverRules.ProximityCandidate(squared, float.PositiveInfinity, radius, bestSquared))
+                        continue;
+
+                    if (!probed)
+                    {
+                        hidden = !CheckLineOfSightForPosition(eyes, SightCallWidth, int.MaxValue, -1f, camera);
+                        probed = true;
+                    }
+
+                    Vector3 eye = BodyEye(shown, eyeOffset);
+                    bool line = !hidden && BodyLineClear(body, eye, eyes, mask);
+                    bool notices = line && Type05HandoverRules.Notices(Mathf.Sqrt(squared), player.isCrouching, speed,
+                        BodySees(eye, shown.Yaw, feet, eyes, line));
+                    if (!Type05HandoverRules.ProximityPair(squared, float.PositiveInfinity, radius, bestSquared, line, notices))
+                        continue;
+
+                    best = body;
+                    bestSlot = slot;
+                    bestClient = client;
+                    bestSquared = squared;
+                }
+            }
+
+            if (best < 0)
+            {
+                _proximityDwell.Clear();
+                return;
+            }
+
+            if (_proximityDwell.Update(best, bestSlot, bestClient, ruleNow))
+                RecordSleeperAlert(best, Type05SleeperAlertKind.Nearby, ruleNow);
+        }
     }
 }

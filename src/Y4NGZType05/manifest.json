@@ -1,6 +1,6 @@
 {
   "name": "Y4NGZType05",
-  "version_number": "1.0.0",
+  "version_number": "1.0.1",
   "website_url": "https://github.com/y4ngz313/Type05",
   "description": "Adds Type-05, a slow patrol machine that wakes among standing bodies and never stops hunting.",
   "dependencies": [

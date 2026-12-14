@@ -27,14 +27,21 @@ namespace Y4NGZType05
         private bool _declined;
 
         /// <summary>A robot spawned on this machine stands in body index's place.</summary>
-        internal static bool AnyNamesBody(int body)
+        internal static bool AnyNamesBody(int body) => TryGetNaming(body, out _);
+
+        /// <summary>The robot spawned on this machine that stands in body index's place; false when none does.</summary>
+        internal static bool TryGetNaming(int body, out Type05AI robot)
         {
             for (int i = 0; i < Live.Count; i++)
             {
                 if (Live[i] != null && Live[i].State.BodyIndex == body)
+                {
+                    robot = Live[i];
                     return true;
+                }
             }
 
+            robot = null;
             return false;
         }
 

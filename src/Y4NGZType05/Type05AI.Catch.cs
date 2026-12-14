@@ -3,6 +3,7 @@ using GameNetcodeStuff;
 using Unity.Netcode;
 using UnityEngine;
 using Y4NGZMonsters.Shared;
+using Y4NGZMonsters.Shared.Possession;
 
 namespace Y4NGZType05
 {
@@ -57,6 +58,8 @@ namespace Y4NGZType05
         private float _catchTurnSpeed;
         private bool _catchDamageSent;
         private bool _catchKillSent;
+        // Snapshotted at catch admission so a mid-catch release never turns a non-lethal possessed catch lethal.
+        private bool _catchLethalAllowed = true;
         // The launch on the clip clock, and the landing the victim reported, on the host's clip clock.
         private double _catchLaunchTime;
         private bool _catchLanded;
@@ -244,6 +247,7 @@ namespace Y4NGZType05
             _catchStage = Type05CatchStage.Reserved;
             _catchDamageSent = false;
             _catchKillSent = false;
+            _catchLethalAllowed = true;
             _catchLaunchTime = 0.0;
             _catchLanded = false;
             _catchLandedAt = 0.0;
@@ -260,6 +264,100 @@ namespace Y4NGZType05
             CharacterController controller = victim.thisController;
             Plugin.Log.LogInfo(FormattableString.Invariant(
                 $"[Type05] catch geometry robot {NetworkObjectId} serial {_catchSerial} agentRadius {agent.radius:F3} box {box.x:F3}x{box.z:F3} playerRadius {controller.radius:F2} playerHeight {controller.height:F2} skin {controller.skinWidth:F2} pushForce {enemyType.pushPlayerForce:F2} pushDistance {enemyType.pushPlayerDistance:F2} agentVelocity {agent.velocity.magnitude:F2} hasPath {(agent.hasPath ? 1 : 0)} stopped {(agent.isOnNavMesh && agent.isStopped ? 1 : 0)} nextOffset {Vector3.Distance(agent.nextPosition, robot):F3}"));
+        }
+
+        // Host, from [LMB] while possessed: admits a context catch, low grab or slap against a verified front-arc
+        // living victim, snapshotting allowLethal so a mid-catch [Q] release never turns a non-lethal hit lethal.
+        private bool TryAdmitPossessedCatch(int slot, PlayerControllerB victim, Type05PossessionCatchTier tier, float distance,
+            bool allowLethal, double clipNow)
+        {
+            if (victim == null || tier == Type05PossessionCatchTier.None)
+                return false;
+
+            ulong clientId = victim.actualClientId;
+            bool identity = victim.actualClientId == clientId && NetworkManager.ConnectedClients.ContainsKey(clientId)
+                && !VictimRpc.IsHostDummy(victim);
+            string retry = PickupRetry(slot, clientId, victim);
+            string refusal = Type05CatchRules.AdmitRefusal(CatchHolds, Plugin.CatchTimelines != null, identity, identity && victim.isPlayerDead,
+                identity && victim.isPlayerControlled, identity && (victim.inAnimationWithEnemy != null || victim.inSpecialInteractAnimation),
+                identity && CatchSpared(slot, clientId), sensed: true, inReach: true) ?? retry;
+            if (refusal != null)
+            {
+                if (refusal != _catchRefusal)
+                {
+                    _catchRefusal = refusal;
+                    Plugin.Log.LogInfo(FormattableString.Invariant(
+                        $"[Type05] possessed catch refused robot {NetworkObjectId} slot {slot} actual {clientId} reason {refusal} distance {distance:F2}"));
+                }
+
+                return false;
+            }
+
+            _catchRefusal = null;
+            PossessionAgentSteering.Reset(ref _possessionNav);
+            StopAgent();
+            ClearLook();
+            Vector3 robot = transform.position;
+            Vector3 feet = victim.transform.position;
+            Vector3 flat = feet - robot;
+            flat.y = 0f;
+            if (flat.sqrMagnitude > MinCatchDirection)
+            {
+                flat.Normalize();
+                transform.rotation = Quaternion.Euler(0f, Type05CatchRules.DirectionYaw(flat.x, flat.z), 0f);
+            }
+            else
+                flat = transform.forward;
+            ForceTransformSend();
+
+            _catchSerial++;
+            Type05Config config = Plugin.ModConfig;
+            _catchThrowDamage = config.ThrowDamage.Value;
+            _catchSlapDamage = config.SlapDamage.Value;
+            _catchThrowSlowSeconds = config.ThrowSlowSeconds.Value;
+            _catchSlapSlowSeconds = config.SlapSlowSeconds.Value;
+            _catchThrowDistance = config.ThrowDistance.Value;
+            _catchThrowSpeed = config.ThrowSpeed.Value;
+            _catchThrowLift = config.ThrowLift.Value;
+            _catchTurnSpeed = config.ThrowTurnSpeed.Value;
+            bool fatal = config.FatalAttacks.Value;
+            bool firstGrab = config.KillOnFirstGrab.Value;
+            bool afterThrow = config.ExecutionAfterThrow.Value;
+            int threshold = config.ExecutionHealthPercent.Value;
+
+            Transform victimCamera = victim.gameplayCamera != null ? victim.gameplayCamera.transform : victim.transform;
+            Vector3 toRobot = SightEye.position - victimCamera.position;
+            float yawDifference = Type05CatchRules.YawDifference(Type05CatchRules.DirectionYaw(toRobot.x, toRobot.z), victimCamera.eulerAngles.y);
+            bool underCover = UnderCover(victim, feet, out bool overhead);
+            bool low = victim.isCrouching || overhead;
+            bool blocked = StandingRoomBlocked(victim, robot, flat);
+            bool survived = _catchHistory != null && _catchHistory.Survived(slot, clientId);
+            bool executeCandidate = Type05CatchRules.ExecutionCandidate(fatal, firstGrab, afterThrow, survived, victim.health, threshold);
+            _catchAction = Type05PossessionRules.SelectPossessedCatchAction(
+                tier, yawDifference, low, underCover, allowLethal, executeCandidate, config.ContextualAttacks.Value, blocked, _random);
+            _catchLow = tier == Type05PossessionCatchTier.LowGrab;
+            _catchLethalAllowed = allowLethal;
+            _catchCursor.Begin(Plugin.CatchTimelines[(int)_catchAction]);
+
+            _catchLive = true;
+            _catchSlot = slot;
+            _catchClientId = clientId;
+            _catchStage = Type05CatchStage.Reserved;
+            _catchDamageSent = false;
+            _catchKillSent = false;
+            _catchLaunchTime = 0.0;
+            _catchLanded = false;
+            _catchLandedAt = 0.0;
+            _catchFeet = feet;
+            _catchRoot = robot;
+            Type05State state = State;
+            ShownPose(state, clipNow, out Type05Clip fromClip, out float fromTime);
+            WritePhase(Type05ClipPlan.WithCatch(Type05ClipPlan.BeginAttacking(state, clipNow, Type05CatchRules.Clip(_catchAction), fromClip, fromTime),
+                _catchSerial, slot, clientId, Type05CatchStage.Reserved));
+
+            Plugin.Log.LogInfo(FormattableString.Invariant(
+                $"[Type05] possessed catch start robot {NetworkObjectId} serial {_catchSerial} slot {slot} actual {clientId} tier {tier} action {_catchAction} distance {distance:F2} lethal {Flag(allowLethal)}"));
+            return true;
         }
 
         // A failed pickup's reason while it still refuses this victim, else null; another victim, or the victim or the
@@ -523,7 +621,7 @@ namespace Y4NGZType05
             LogCatchLane(yaw, lane, true);
             LogCatchEffect(Type05CatchEffect.Launch, 0, lane.Speed, lane.Lift);
             CatchEffectClientRpc(_catchSerial, _catchSlot, _catchClientId, (byte)Type05CatchEffect.Launch, lane.Origin, yaw, lane.Speed, lane.Lift,
-                _catchLaunchTime, _catchThrowDamage, _catchThrowSlowSeconds, VictimRpc.TargetOnly(victim));
+                _catchLaunchTime, _catchThrowDamage, _catchThrowSlowSeconds, _catchLethalAllowed, VictimRpc.TargetOnly(victim));
         }
 
         // The catch's damage, a throw's or a slap's as configured at its start; none at 0. A slap has no pickup, so its
@@ -546,17 +644,23 @@ namespace Y4NGZType05
                 _catchDamageSent = true;
             LogCatchEffect(Type05CatchEffect.Damage, amount, 0f, 0f);
             CatchEffectClientRpc(_catchSerial, _catchSlot, _catchClientId, (byte)Type05CatchEffect.Damage, Vector3.zero, 0f, 0f, 0f,
-                _catchLaunchTime, amount, slowSeconds, VictimRpc.TargetOnly(victim));
+                _catchLaunchTime, amount, slowSeconds, _catchLethalAllowed, VictimRpc.TargetOnly(victim));
         }
 
         // The execution's kill goes to the held victim's machine once: it kills its own player there, or reports the kill
         // refused.
         private void CatchKill(PlayerControllerB victim)
         {
+            if (!_catchLethalAllowed)
+            {
+                AbortCatch("non-lethal", true);
+                return;
+            }
+
             _catchKillSent = true;
             LogCatchEffect(Type05CatchEffect.Kill, 0, 0f, 0f);
             CatchEffectClientRpc(_catchSerial, _catchSlot, _catchClientId, (byte)Type05CatchEffect.Kill, Vector3.zero, 0f, 0f, 0f, 0.0, 0, 0f,
-                VictimRpc.TargetOnly(victim));
+                true, VictimRpc.TargetOnly(victim));
         }
 
         // Host, every frame of the hold. Until a heading is chosen the search plans up to HeadingsPerUpdate headings, each
@@ -704,6 +808,7 @@ namespace Y4NGZType05
             _catchStage = Type05CatchStage.None;
             _catchDamageSent = false;
             _catchKillSent = false;
+            _catchLethalAllowed = true;
             _catchLanded = false;
             _catchRefusal = null;
             if (write && IsSpawned)
@@ -723,6 +828,8 @@ namespace Y4NGZType05
         private void LeaveAttacking(double start, double clipNow, int slot, ulong clientId, bool nonFatalCatch)
         {
             EnterIdle(start);
+            if (IsAfterlifePossessed)
+                return;
             if (slot != Type05State.NoTarget && ReadTarget(slot, clientId, out TargetReadout target) == TargetRead.Read)
             {
                 if (nonFatalCatch && Plugin.ModConfig != null)
@@ -745,13 +852,13 @@ namespace Y4NGZType05
         // dropped.
         [ClientRpc]
         private void CatchEffectClientRpc(int serial, int slot, ulong clientId, byte effect, Vector3 origin, float yaw, float speed, float lift,
-            double launchTime, int damage, float slowSeconds, ClientRpcParams rpcParams = default)
+            double launchTime, int damage, float slowSeconds, bool allowLethal = true, ClientRpcParams rpcParams = default)
         {
             Type05CatchEffect value = (Type05CatchEffect)effect;
             if (_victimHold == null || (value != Type05CatchEffect.Launch && value != Type05CatchEffect.Damage && value != Type05CatchEffect.Kill))
                 return;
 
-            _victimHold.OnEffect(serial, slot, clientId, value, origin, yaw, speed, lift, launchTime, damage, slowSeconds);
+            _victimHold.OnEffect(serial, slot, clientId, value, origin, yaw, speed, lift, launchTime, damage, slowSeconds, allowLethal);
         }
 
         // Host: a victim's report counts only for the live catch's serial, from its victim's client while their slot still

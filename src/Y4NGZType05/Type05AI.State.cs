@@ -37,6 +37,7 @@ namespace Y4NGZType05
             ApplyDamage(State, State, true);
             ApplyBodies(State, State, true);
             ApplyBlood(State, State, true);
+            Type05CctvBridge.OnRobotChanged();
         }
 
         private void OnNetworkDespawnState()
@@ -79,6 +80,7 @@ namespace Y4NGZType05
             ApplyDamage(was, now, false);
             ApplyBodies(was, now, false);
             ApplyBlood(was, now, false);
+            Type05CctvBridge.OnRobotChanged();
         }
 
         // Shows a state on this machine: shows a new lamp, shows the torch while it works a door, guards the door a seal

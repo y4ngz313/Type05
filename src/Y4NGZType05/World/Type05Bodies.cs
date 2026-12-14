@@ -114,18 +114,19 @@ namespace Y4NGZType05.World
         /// <summary>
         /// Clears the round. Every machine first lets go of every catch hold it shows or lives. The server despawns
         /// every robot still spawned, leaving the power budget alone, then every body, and releases each reservation by
-        /// its handle. Every machine forgets its robots, bodies, level facts and door map, lets go of every weld, seal
-        /// guard and weld prompt it still shows, and forgets its input locks, the catch survivors and spares (after the
-        /// despawn, so a spare a despawned catch records is forgotten too) and the collision rows its catch queries read,
-        /// and the roll gate opens. The server forgets the poses, handles and rules; at a session start every machine
-        /// does, since one that hosted the last session may now be a client, which drops its handles without releasing
-        /// them.
+        /// its handle. Every machine forgets its robots, bodies, CCTV feeds, level facts and door map, lets go of every
+        /// weld, seal guard and weld prompt it still shows, and forgets its input locks, the catch survivors and spares
+        /// (after the despawn, so a spare a despawned catch records is forgotten too) and the collision rows its catch
+        /// queries read, and the roll gate opens. The server forgets the poses, handles and rules; at a session start
+        /// every machine does, since one that hosted the last session may now be a client, which drops its handles
+        /// without releasing them.
         /// </summary>
         internal static void Reset(string reason, bool isServer, bool sessionStart = false)
         {
             Type05VictimHold.ReleaseEvery(reason);
             int robots = Type05AI.DespawnAll();
             int despawned = Type05Body.DespawnAll();
+            Type05CctvBridge.Reset();
             Type05LevelFacts.Clear(reason);
             Type05DoorMap.Clear(reason);
             Type05WeldHold.ReleaseEvery(reason);

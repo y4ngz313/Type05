@@ -230,6 +230,21 @@ namespace Y4NGZType05.World
             ApplyGate();
         }
 
+        /// <summary>Host: wakes a held Dormant mind immediately when an Afterlife ghost possesses it so Tick never wakes it twice.</summary>
+        internal static bool WakeHeldForPossession(Type05AI ai)
+        {
+            if (Mind != ai || !Rules.IsHeld)
+                return true;
+
+            if (!Rules.ForceWakeHeld())
+                return false;
+
+            Plugin.Log.LogInfo(FormattableString.Invariant(
+                $"[Type05] wake forced by possession t={RulesNow:F2} body={Rules.MindBody}"));
+            ApplyGate();
+            return true;
+        }
+
         /// <summary>The server despawned the mind's robot.</summary>
         internal static void OnMindRemoved(Type05AI ai, int body)
         {

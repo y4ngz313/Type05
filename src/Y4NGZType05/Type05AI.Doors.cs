@@ -129,6 +129,9 @@ namespace Y4NGZType05
                 return;
             }
 
+            if (IsAfterlifePossessed)
+                return;
+
             if (!Plugin.ModConfig.DoorInteraction.Value)
             {
                 if (_trap.Active)
@@ -210,6 +213,7 @@ namespace Y4NGZType05
             if (_doorOp.CueSent && _doorOp.Stage == Type05DoorStage.Work)
                 StopCueGroupHost(Type05CueGroup.Weld);
             _doorOp.Cancel();
+            _doorOpFromPossession = false;
             ResumeSearchClock();
             SearchCutEnded(false);
         }
@@ -304,6 +308,7 @@ namespace Y4NGZType05
             double ruleNow = RuleNow;
             _doorEpoch++;
             _doorOp.Begin(mode, cause, group.Id, _doorEpoch, Plugin.ModConfig.DoorWorkSeconds.Value, ruleNow);
+            _doorOpFromPossession = false;
             _doorStand = stand;
             _doorSide = side;
             _leafWatch.Clear();
@@ -519,7 +524,9 @@ namespace Y4NGZType05
             _sealRetry.Clear();
             int weld = HostCommitWeld(group, group.SeamAnchor(transform.position.y));
             LogDoorDone(weld != 0, weld);
-            if (weld != 0 && _memory.HasObservation)
+            bool fromPossession = _doorOpFromPossession;
+            _doorOpFromPossession = false;
+            if (weld != 0 && !IsAfterlifePossessed && !fromPossession && _memory != null && _memory.HasObservation)
             {
                 _trap.Begin(group.Id, _memory.ObservedSlot, _memory.ObservedClient, ruleNow);
                 _trapDueLogged = false;
@@ -575,6 +582,7 @@ namespace Y4NGZType05
         private void CommitCut(Type05DoorGroup group, double clipNow)
         {
             _doorOp.Complete();
+            _doorOpFromPossession = false;
             bool cut = HostCommitCut(group);
             LogDoorDone(cut, 0);
             SearchCutEnded(cut);

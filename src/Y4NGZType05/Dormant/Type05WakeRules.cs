@@ -181,6 +181,16 @@ namespace Y4NGZType05
             return new Type05SpawnDecision(Type05SpawnOutcome.WakeNow, _mindBody, now, _mindSource);
         }
 
+        /// <summary>Wakes a held mind immediately regardless of EarliestWakeAt (e.g. an Afterlife ghost possessing a dormant robot).</summary>
+        public bool ForceWakeHeld()
+        {
+            if (_closed || _mind != MindState.Held)
+                return false;
+
+            _mind = MindState.Awake;
+            return true;
+        }
+
         /// <summary>
         /// The held or awake mind is gone; false, with nothing changed, when none is. A body the mind had stays
         /// dormant when bodyRemains (no robot took it) and is gone for the round otherwise (a robot woke from it).

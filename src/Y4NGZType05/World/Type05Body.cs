@@ -84,6 +84,9 @@ namespace Y4NGZType05.World
         /// <summary>The body's state as the host last wrote it.</summary>
         internal Type05BodyState State => _state.Value.Value;
 
+        /// <summary>Every machine: this dormant body prop is currently visible (not hidden as the active robot's body).</summary>
+        internal bool IsShown => _shown;
+
         // The clip clock every machine shares.
         private double ServerNow => NetworkManager != null ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
 
@@ -117,6 +120,44 @@ namespace Y4NGZType05.World
             }
 
             return index != Type05State.NoBody;
+        }
+
+        /// <summary>
+        /// Every machine, zero allocations: fills <paramref name="rootsBuffer"/> with the GameObject of every currently
+        /// visible dormant/resting/cooling Type05Body prop (excluding the active body and destroyed/despawned bodies)
+        /// for Afterlife's ghost-only Channel 1 Green outlines.
+        /// </summary>
+        internal static int CollectGhostOutlineRoots(int excludeBodyIndex, object[] rootsBuffer)
+        {
+            if (rootsBuffer == null || rootsBuffer.Length == 0)
+                return 0;
+
+            int written = 0;
+            for (int i = 0; i < Registry.Count && written < rootsBuffer.Length; i++)
+            {
+                Type05Body body = Registry[i];
+                if (body == null)
+                    continue;
+
+                GameObject go = body.gameObject;
+                if (go == null)
+                    continue;
+
+                if (!Type05PossessionRules.ShouldOutlineBody(
+                        body.IsSpawned,
+                        go.activeInHierarchy,
+                        body._shown,
+                        body.Index,
+                        excludeBodyIndex,
+                        body.State.Mode))
+                {
+                    continue;
+                }
+
+                rootsBuffer[written++] = go;
+            }
+
+            return written;
         }
 
         /// <summary>Shows or hides body index by the hide rule on this machine, when this machine has it.</summary>
@@ -202,11 +243,13 @@ namespace Y4NGZType05.World
             // on this machine first may already name this body.
             _state.OnValueChanged += OnStateChanged;
             Apply(State, true);
+            Type05CctvBridge.OnBodySpawned(this);
         }
 
         public override void OnNetworkDespawn()
         {
             _state.OnValueChanged -= OnStateChanged;
+            Type05CctvBridge.OnBodyDespawned(this);
             _coat?.Release();
             _coat = null;
             int index = _index.Value;
@@ -271,7 +314,11 @@ namespace Y4NGZType05.World
                 _state.Value = new Type05BodyNetState { Value = state };
         }
 
-        private void OnStateChanged(Type05BodyNetState previous, Type05BodyNetState current) => Apply(current.Value, false);
+        private void OnStateChanged(Type05BodyNetState previous, Type05BodyNetState current)
+        {
+            Apply(current.Value, false);
+            Type05CctvBridge.OnBodyChanged(this);
+        }
 
         // Shows a state on this machine: its pose, the hide rule, its blood coat, its clip on the clip clock, then the
         // chatter of a fresh power-down, which a spawn never plays. A body's coat only snaps.

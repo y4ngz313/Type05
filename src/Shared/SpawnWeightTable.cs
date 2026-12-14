@@ -135,6 +135,19 @@ namespace Y4NGZMonsters.Shared
             facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
             mansionFirst: false, broadInteriorTags: true);
 
+        // Both roam outdoors. The elephant is a rare singleton, the hares arrive in pairs.
+        internal static readonly SpawnWeightTable BlindElephant = new SpawnWeightTable(
+            defaultWeight: 5, experimentation: 3, assuranceVow: 8, offenseMarchEmbrion: 10,
+            adamance: 8, rendDine: 3, titanArtificeLiquidation: 2, paid: 5,
+            facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
+            mansionFirst: false, broadInteriorTags: true);
+
+        internal static readonly SpawnWeightTable RingEar = new SpawnWeightTable(
+            defaultWeight: 14, experimentation: 12, assuranceVow: 22, offenseMarchEmbrion: 18,
+            adamance: 20, rendDine: 8, titanArtificeLiquidation: 6, paid: 12,
+            facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
+            mansionFirst: false, broadInteriorTags: true);
+
         /// <summary>Moon groups that share one authored weight.</summary>
         internal enum MoonTier
         {

@@ -71,6 +71,7 @@ namespace Y4NGZType05
             OnNetworkDespawnTorch();
             DropDirector();
             OnNetworkDespawnHandover();
+            OnNetworkDespawnPossession();
             OnNetworkDespawnDamage();
             ReleaseBlood("despawn");
             OnNetworkDespawnAudio();
@@ -79,6 +80,8 @@ namespace Y4NGZType05
             OnNetworkDespawnPersonality();
             OnNetworkDespawnLamp();
             OnNetworkDespawnBodies();
+            // Out of this machine's robots now, so every feed on its eye goes back to its body's Head before the object dies.
+            Type05CctvBridge.OnRobotChanged();
             base.OnNetworkDespawn();
         }
 
@@ -93,6 +96,7 @@ namespace Y4NGZType05
             DropDirector();
             CleanupLoosePlates(log: false);
             ReleaseBlood("destroy");
+            OnNetworkDespawnPossession();
             base.OnDestroy();
         }
 
@@ -122,7 +126,8 @@ namespace Y4NGZType05
                 SendPosition();
                 if (VanillaEnemyYaw.Previous(this) != previousYaw)
                     CountRotationMessage();
-                UpdateDirector();
+                if (!IsAfterlifePossessed)
+                    UpdateDirector();
             }
 
             UpdateVoice();
@@ -140,7 +145,7 @@ namespace Y4NGZType05
         private void SendPosition()
         {
             double ruleNow = RuleNow;
-            if (!IsOwner || isEnemyDead || inSpecialAnimation || ruleNow < _positionSendAt)
+            if (IsAfterlifePossessed || !IsOwner || isEnemyDead || inSpecialAnimation || ruleNow < _positionSendAt)
                 return;
 
             _positionSendAt = ruleNow + AIIntervalTime;

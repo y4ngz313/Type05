@@ -217,6 +217,11 @@ namespace Y4NGZType05
             if (UpdateCatch(clipNow))
                 return;
             UpdateDoors(clipNow);
+            if (IsAfterlifePossessed)
+            {
+                StepPossessedMotion(clipNow);
+                return;
+            }
             UpdateSenses(clipNow);
             if (State.Phase == Type05Phase.Attacking || _handoverWake)
                 return;
@@ -1112,6 +1117,12 @@ namespace Y4NGZType05
             if (DoorBusy)
             {
                 DoorContinue(clipNow);
+                return;
+            }
+
+            if (IsAfterlifePossessed)
+            {
+                ReturnPossessedIdle(clipNow);
                 return;
             }
 
