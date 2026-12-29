@@ -235,7 +235,8 @@ namespace Y4NGZType05
             bool low = victim.isCrouching || overhead;
             bool blocked = StandingRoomBlocked(victim, robot, flat);
             bool survived = _catchHistory != null && _catchHistory.Survived(slot, clientId);
-            bool execute = !lowGrab && Type05CatchRules.ExecutionCandidate(fatal, firstGrab, afterThrow, survived, victim.health, threshold);
+            int victimHealth = ServerPlayerHealthPatches.EffectiveHealth(victim);
+            bool execute = !lowGrab && Type05CatchRules.ExecutionCandidate(fatal, firstGrab, afterThrow, survived, victimHealth, threshold);
             _catchAction = lowGrab ? Type05CatchAction.LowThrow
                 : Type05CatchRules.Select(yawDifference, low, underCover, execute, config.ContextualAttacks.Value, blocked, _random);
             _catchLow = lowGrab;
@@ -259,7 +260,7 @@ namespace Y4NGZType05
                 _catchSerial, slot, clientId, Type05CatchStage.Reserved));
 
             Plugin.Log.LogInfo(FormattableString.Invariant(
-                $"[Type05] catch start robot {NetworkObjectId} serial {_catchSerial} slot {slot} actual {clientId} action {_catchAction} distance {distance:F2} yawDiff {yawDifference:F1} low {Flag(low)} blocked {Flag(blocked)} execute {(execute ? 1 : 0)} survived {(survived ? 1 : 0)} health {victim.health} threshold {threshold} firstGrab {(firstGrab ? 1 : 0)} fatal {(fatal ? 1 : 0)} cover {(underCover ? 1 : 0)}"));
+                $"[Type05] catch start robot {NetworkObjectId} serial {_catchSerial} slot {slot} actual {clientId} action {_catchAction} distance {distance:F2} yawDiff {yawDifference:F1} low {Flag(low)} blocked {Flag(blocked)} execute {(execute ? 1 : 0)} survived {(survived ? 1 : 0)} health {victimHealth} threshold {threshold} firstGrab {(firstGrab ? 1 : 0)} fatal {(fatal ? 1 : 0)} cover {(underCover ? 1 : 0)}"));
             Vector3 box = _collisionBox != null ? Vector3.Scale(_collisionBox.size, _collisionBox.transform.lossyScale) : Vector3.zero;
             CharacterController controller = victim.thisController;
             Plugin.Log.LogInfo(FormattableString.Invariant(
@@ -332,7 +333,8 @@ namespace Y4NGZType05
             bool low = victim.isCrouching || overhead;
             bool blocked = StandingRoomBlocked(victim, robot, flat);
             bool survived = _catchHistory != null && _catchHistory.Survived(slot, clientId);
-            bool executeCandidate = Type05CatchRules.ExecutionCandidate(fatal, firstGrab, afterThrow, survived, victim.health, threshold);
+            int victimHealth = ServerPlayerHealthPatches.EffectiveHealth(victim);
+            bool executeCandidate = Type05CatchRules.ExecutionCandidate(fatal, firstGrab, afterThrow, survived, victimHealth, threshold);
             _catchAction = Type05PossessionRules.SelectPossessedCatchAction(
                 tier, yawDifference, low, underCover, allowLethal, executeCandidate, config.ContextualAttacks.Value, blocked, _random);
             _catchLow = tier == Type05PossessionCatchTier.LowGrab;
@@ -488,21 +490,17 @@ namespace Y4NGZType05
             return attacking;
         }
 
-        // Why the recorded victim is lost, or null with them: their slot no longer holds their client, connected, alive
-        // and controlled, and not a host dummy. A held victim fails vanilla's targetable check, so that is not asked.
+        // Why the recorded victim is lost (Type05CatchRules.VictimLost), or null with them.
         private string CatchVictimLost(out PlayerControllerB victim)
         {
             victim = VictimRpc.FromSlot(_catchSlot);
-            if (victim == null || !NetworkManager.ConnectedClients.ContainsKey(_catchClientId))
-                return "victim-left";
-            if (victim.actualClientId != _catchClientId || VictimRpc.IsHostDummy(victim))
-                return "victim-changed";
-            if (victim.isPlayerDead)
-                return "victim-dead";
-            if (!victim.isPlayerControlled)
-                return "victim-left";
-            _catchFeet = victim.transform.position;
-            return null;
+            bool present = victim != null;
+            string lost = Type05CatchRules.VictimLost(present, NetworkManager.ConnectedClients.ContainsKey(_catchClientId),
+                present && victim.actualClientId == _catchClientId, present && VictimRpc.IsHostDummy(victim),
+                present && victim.isPlayerDead, present && victim.isPlayerControlled);
+            if (lost == null)
+                _catchFeet = victim.transform.position;
+            return lost;
         }
 
         // Host, attacking: a victim the host sees dead after the kill went out is the execution's end, which credits the

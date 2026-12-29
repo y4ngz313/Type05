@@ -31,7 +31,8 @@ namespace Y4NGZMonsters.Shared
         /// <summary>
         /// The display string of the first non-composite binding on the device the player is using: a
         /// gamepad binding on a controller, otherwise a keyboard or mouse binding (the way vanilla picks
-        /// an action's hint text); <see cref="Unbound"/> when there is none.
+        /// an action's hint text), with the left and right mouse button spelled out; <see cref="Unbound"/> when
+        /// there is none.
         /// </summary>
         internal static string Pick(IReadOnlyList<Binding> bindings, bool controller)
         {
@@ -45,10 +46,22 @@ namespace Y4NGZMonsters.Shared
                     continue;
                 }
 
-                return binding.DisplayString;
+                return SpellOut(binding.DisplayString);
             }
 
             return Unbound;
+        }
+
+        // The game shows "[LMB]" as "[E]" in a look-at prompt and "[RMB]" as "[LMB]" in a control tip, whatever is
+        // bound. The words are those of Y4NGZCore's BindingLabel.
+        private static string SpellOut(string label)
+        {
+            switch (label)
+            {
+                case "LMB": return "Left Mouse";
+                case "RMB": return "Right Mouse";
+                default: return label;
+            }
         }
 
         // The device layout is the "<Layout>" that starts an effective path, such as <Keyboard>/e.

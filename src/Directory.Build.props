@@ -11,7 +11,13 @@
        Directory.Build.targets sets it after the project file. -->
   <PropertyGroup>
     <GameManagedDir>C:\Program Files (x86)\Steam\steamapps\common\Lethal Company\Lethal Company_Data\Managed</GameManagedDir>
+    <!-- The profile Lawson plays, for compile references only. It never picks a deploy target. -->
+    <Y4NGZPlayProfileFile>C:\Lethal Company Modding\.agents\play-profile.txt</Y4NGZPlayProfileFile>
+    <Y4NGZPlayProfile Condition="'$(Y4NGZPlayProfile)' == '' and Exists('$(Y4NGZPlayProfileFile)')">$([System.IO.File]::ReadAllText('$(Y4NGZPlayProfileFile)').Trim())</Y4NGZPlayProfile>
     <TestProfileRoot>$(Y4NGZ_GALE_PROFILE)</TestProfileRoot>
+    <BepInExCore Condition="'$(BepInExCore)' == '' and Exists('$(Y4NGZPlayProfile)\BepInEx\core\BepInEx.dll')">$(Y4NGZPlayProfile)\BepInEx\core</BepInExCore>
+    <DawnLibPath Condition="'$(DawnLibPath)' == '' and '$(BepInExPlugins)' == '' and Exists('$(Y4NGZPlayProfile)\BepInEx\plugins\TeamXiaolan-DawnLib\DawnLib\com.github.teamxiaolan.dawnlib.dll')">$(Y4NGZPlayProfile)\BepInEx\plugins\TeamXiaolan-DawnLib\DawnLib\com.github.teamxiaolan.dawnlib.dll</DawnLibPath>
+    <Y4NGZCorePath Condition="'$(Y4NGZCorePath)' == '' and '$(BepInExPlugins)' == '' and Exists('$(Y4NGZPlayProfile)\BepInEx\plugins\Y4NGZ313-Y4NGZCore\Y4NGZCore.dll')">$(Y4NGZPlayProfile)\BepInEx\plugins\Y4NGZ313-Y4NGZCore\Y4NGZCore.dll</Y4NGZCorePath>
     <BepInExCore Condition="'$(BepInExCore)' == '' and '$(TestProfileRoot)' != ''">$(TestProfileRoot)\BepInEx\core</BepInExCore>
     <BepInExPlugins Condition="'$(BepInExPlugins)' == '' and '$(TestProfileRoot)' != ''">$(TestProfileRoot)\BepInEx\plugins</BepInExPlugins>
     <DawnLibPath Condition="'$(DawnLibPath)' == '' and '$(BepInExPlugins)' != ''">$(BepInExPlugins)\TeamXiaolan-DawnLib\DawnLib\com.github.teamxiaolan.dawnlib.dll</DawnLibPath>

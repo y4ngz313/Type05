@@ -278,6 +278,11 @@ namespace Y4NGZType05
                     bool line = !hidden && BodyLineClear(body, eye, eyes, mask);
                     bool notices = line && Type05HandoverRules.Notices(Mathf.Sqrt(squared), player.isCrouching, speed,
                         BodySees(eye, shown.Yaw, feet, eyes, line));
+                    if (notices && HiddenByGear(player))
+                    {
+                        hidden = true;
+                        line = notices = false;
+                    }
                     if (!Type05HandoverRules.ProximityPair(squared, leaderSquared, radius, bestSquared, line, notices))
                         continue;
 
@@ -594,6 +599,11 @@ namespace Y4NGZType05
                     bool line = !hidden && BodyLineClear(body, eye, eyes, mask);
                     bool notices = line && Type05HandoverRules.Notices(Mathf.Sqrt(squared), player.isCrouching, speed,
                         BodySees(eye, shown.Yaw, feet, eyes, line));
+                    if (notices && HiddenByGear(player))
+                    {
+                        hidden = true;
+                        line = notices = false;
+                    }
                     if (!Type05HandoverRules.ProximityPair(squared, float.PositiveInfinity, radius, bestSquared, line, notices))
                         continue;
 

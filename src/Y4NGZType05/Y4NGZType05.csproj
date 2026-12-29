@@ -30,6 +30,12 @@
     </Reference>
     <!-- The shared round-reset patch class; outside the src\Shared glob because it needs 0Harmony. -->
     <Compile Include="..\Shared\Harmony\RoundResetPatches.cs" Link="Shared\RoundResetPatches.cs" />
+    <!-- Better Armory's worn protection, asked by reflection; outside the src\Shared glob because few creatures ask. -->
+    <Compile Include="..\Shared\Protection\ArmoryProtection.cs" Link="Shared\ArmoryProtection.cs" />
+    <Compile Include="..\Shared\Placement\ObjectiveWait.cs" Link="Shared\ObjectiveWait.cs" />
+    <!-- Server-side remote player health cap tracker (vanilla MakeCriticallyInjured / HealClientRpc desync). -->
+    <Compile Include="..\Shared\Health\ServerPlayerHealth.cs" Link="Shared\ServerPlayerHealth.cs" />
+    <Compile Include="..\Shared\Harmony\ServerPlayerHealthPatches.cs" Link="Shared\ServerPlayerHealthPatches.cs" />
     <!-- The dormant bodies are placed through Y4NGZCore's interior placement. -->
     <Reference Include="Y4NGZCore">
       <HintPath>$(Y4NGZCorePath)</HintPath>

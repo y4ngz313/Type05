@@ -102,6 +102,9 @@ namespace Y4NGZType05
         /// <summary>A press must come from within this reach (85 u) of the weld.</summary>
         public const float PressReach = 2.159f;
 
+        /// <summary>What the host allows on top: its copy of a joined player stands a little behind the player's own.</summary>
+        public const float PressReachSlack = 0.5f;
+
         /// <summary>DoorStrikeVolume: how loud a press sounds.</summary>
         public const float StrikeVolumeDefault = 1f;
         public const float StrikeVolumeMin = 0f;

@@ -268,7 +268,7 @@ namespace Y4NGZType05
         /// <summary>
         /// Why a press on a weld is refused, or null when it is accepted (and then counted against the player's
         /// cooldown), in this order: "no-weld", "stale-weld", "round", "sender", "dead", "captive", "reach" (beyond
-        /// PressReach; exactly that far is allowed), "line" and "cooldown". A refused press leaves the cooldown alone.
+        /// PressReach plus PressReachSlack; exactly that far is allowed), "line" and "cooldown". A refused press leaves the cooldown alone.
         /// </summary>
         public static string PressRefusal(in Type05PressFacts facts, Type05PressClock clock, int slot, double now)
         {
@@ -284,7 +284,7 @@ namespace Y4NGZType05
                 return "dead";
             if (facts.Captive)
                 return "captive";
-            if (!(facts.ReachDistance <= Type05DoorTuning.PressReach))
+            if (!(facts.ReachDistance <= Type05DoorTuning.PressReach + Type05DoorTuning.PressReachSlack))
                 return "reach";
             if (!facts.LineClear)
                 return "line";

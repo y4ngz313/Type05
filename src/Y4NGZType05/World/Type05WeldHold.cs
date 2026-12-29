@@ -330,11 +330,12 @@ namespace Y4NGZType05.World
 
         /// <summary>
         /// A client: shows the picture and the door's open state as the host has them, writing them without their
-        /// sounds; a door whose leaf is gone is left as it is.
+        /// sounds; a door whose leaf is gone is left as it is. A leaf that is still swinging is not gone, though its
+        /// colliders may be off: that is when the host's refusal of an open arrives.
         /// </summary>
         internal void ShowPicture(bool open)
         {
-            if (Door == null || !LeafPresent)
+            if (Door == null || (!LeafPresent && !LeafMoving))
                 return;
             bool changed = Picture != null && Picture.isBool && Picture.boolValue != open;
             if (changed)

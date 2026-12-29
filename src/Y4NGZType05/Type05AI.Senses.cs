@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using GameNetcodeStuff;
 using UnityEngine;
 using UnityEngine.AI;
+using Y4NGZMonsters.Shared;
 
 namespace Y4NGZType05
 {
@@ -272,14 +273,21 @@ namespace Y4NGZType05
             float ambient = Type05AmbientLight.Normalize(lux);
             float lit = Type05LightRule.Lit(settings, playerLight, ambient, powerOff, sample.Distance, sample.GazeAngle, sample.CentreLineClear, State.HeadLampOn);
             LogLight(slot, ruleNow, ambientRead, lux, lights, occluded, ambient, powerOff, playerLight, sample, centreTested, lit);
-            if (!Type05SightObservation.TryFinish(ref sample, lit, player.isCrouching, speed)
-                || !_senses.Observe(slot, sample, ToPoint(feet), Vector3.Distance(robotFeet, feet)))
+            if (!Type05SightObservation.TryFinish(ref sample, lit, player.isCrouching, speed))
+                return SightRead.NonFinite;
+            hidden = hidden || Type05SightObservation.HideByGear(ref sample, settings, player, HiddenByGear);
+            if (!_senses.Observe(slot, sample, ToPoint(feet), Vector3.Distance(robotFeet, feet)))
                 return SightRead.NonFinite;
 
             _senseTrace[slot].Hidden = hidden;
             _senseTrace[slot].CentreTested = centreTested;
             return SightRead.Read;
         }
+
+        // Worn gear that hides its wearer from machines takes them from the robot's sight, not from its hearing or its
+        // touch. Asked only for a player it would see: each ask drains the gear's battery.
+        private static readonly Func<PlayerControllerB, bool> HiddenByGear =
+            player => ArmoryProtection.TryHideFromMachine(player, Plugin.Log);
 
         private bool PowerOff()
         {
@@ -776,6 +784,7 @@ namespace Y4NGZType05
 
             bool hidden = !CheckLineOfSightForPosition(target.Eyes, SightCallWidth, int.MaxValue, -1f, camera);
             bool eyeLine = !hidden && CheckLineOfSightForPosition(target.Eyes, SightCallWidth, int.MaxValue, -1f, sightEye);
+            hidden = hidden || (eyeLine && Type05Sight.IsCentral(target.Sample) && HiddenByGear(player));
             Type05SightObservation.SetLines(ref target.Sample, hidden, eyeLine, false);
             return TargetRead.Read;
         }

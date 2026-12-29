@@ -686,6 +686,23 @@ namespace Y4NGZType05
 
         /// <summary>A player the senses may target: one vanilla calls targetable who is not spared.</summary>
         public static bool Targetable(bool targetable, bool spared) => targetable && !spared;
+
+        /// <summary>
+        /// Why a held victim is lost, or null while the catch goes on: their slot must still hold their client,
+        /// connected, alive and controlled, and not a host dummy. Nothing else is asked. A catch is touch, so a victim
+        /// who turns hidden from sight or untargetable while held stays caught, and vanilla's targetable rule, which
+        /// refuses every held player, has no say.
+        /// </summary>
+        public static string VictimLost(bool present, bool connected, bool sameClient, bool hostDummy, bool dead, bool controlled)
+        {
+            if (!present || !connected)
+                return "victim-left";
+            if (!sameClient || hostDummy)
+                return "victim-changed";
+            if (dead)
+                return "victim-dead";
+            return controlled ? null : "victim-left";
+        }
     }
 
     /// <summary>Where a low grab goes: no goal, an approach point within its low reach of the player, or a post to watch them from.</summary>

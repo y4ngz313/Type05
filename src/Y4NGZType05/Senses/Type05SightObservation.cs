@@ -49,6 +49,22 @@ namespace Y4NGZType05
             sample.CentreLineClear = !hiddenByVanilla && centreLineClear;
         }
 
+        /// <summary>
+        /// Worn gear that hides its wearer from machines. It is asked only about a finished sample that fills the
+        /// gauge or that the verify and the hunt would count as seen, because every ask spends the gear's battery;
+        /// a yes takes both lines, as for a player vanilla's sight hides. True when it hid the player.
+        /// </summary>
+        public static bool HideByGear<TPlayer>(ref Type05SightSample sample, in Type05SensesSettings settings, TPlayer player,
+            Func<TPlayer, bool> gearHides)
+        {
+            bool seen = Type05Sight.Rate(sample, settings, out _) > 0f || Type05Sight.Visible(sample, settings);
+            if (!seen || !gearHides(player))
+                return false;
+
+            SetLines(ref sample, true, false, false);
+            return true;
+        }
+
         /// <summary>Sets the light (0 to 1), the posture and the horizontal speed in m/s; false when lit or the speed is not finite.</summary>
         public static bool TryFinish(ref Type05SightSample sample, float lit, bool crouching, float horizontalSpeed)
         {

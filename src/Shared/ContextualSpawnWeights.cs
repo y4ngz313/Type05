@@ -1,5 +1,6 @@
 using System;
 using Dawn;
+using Habitat = Y4NGZMonsters.Shared.SpawnWeightTable.Habitat;
 
 namespace Y4NGZMonsters.Shared
 {
@@ -38,10 +39,26 @@ namespace Y4NGZMonsters.Shared
         /// <summary>Weight for the given moon and dungeon, after moon overrides.</summary>
         public int GetWeight(SpawnWeightContext context)
         {
-            int moonWeight = _table.GetMoonWeight(GetMoonTier(context.Moon));
+            var tier = GetMoonTier(context.Moon);
+            bool custom = tier == SpawnWeightTable.MoonTier.Default || tier == SpawnWeightTable.MoonTier.Paid;
+            var terrain = custom && _table.Preferred != Habitat.Unknown ? GetHabitat(context.Moon) : Habitat.Unknown;
+            int moonWeight = _table.GetMoonWeight(tier, terrain);
             moonWeight = _moonOverrides.Resolve(context.Moon, moonWeight);
             float interiorMultiplier = _table.GetInteriorMultiplier(GetInterior(context.Dungeon));
             return SpawnWeightTable.Scale(moonWeight, interiorMultiplier, _multiplier());
+        }
+
+        private static Habitat GetHabitat(DawnMoonInfo moon)
+        {
+            if (moon == null) return Habitat.Unknown;
+            var tags = Habitat.Unknown;
+            if (moon.HasTag(Tags.Plains) || moon.HasTag(Tags.Valley)) tags |= Habitat.Open;
+            if (moon.HasTag(Tags.Forest) || moon.HasTag(Tags.Marsh)) tags |= Habitat.Woodland;
+            if (moon.HasTag(Tags.Rocky) || moon.HasTag(Tags.Canyon)) tags |= Habitat.Rocky;
+            if (moon.HasTag(Tags.Tundra)) tags |= Habitat.Snow;
+            if (moon.HasTag(Tags.Desert)) tags |= Habitat.Dry;
+            if (moon.HasTag(Tags.Wasteland)) tags |= Habitat.Barren;
+            return tags;
         }
 
         private static SpawnWeightTable.MoonTier GetMoonTier(DawnMoonInfo moon)
@@ -59,30 +76,28 @@ namespace Y4NGZMonsters.Shared
 
             if (KeyEquals(key, MoonKeys.Experimentation))
                 return SpawnWeightTable.MoonTier.Experimentation;
-            if (KeyEquals(key, MoonKeys.Assurance)
-                || KeyEquals(key, MoonKeys.Vow))
-            {
-                return SpawnWeightTable.MoonTier.AssuranceVow;
-            }
-            if (KeyEquals(key, MoonKeys.Offense)
-                || KeyEquals(key, MoonKeys.March)
-                || KeyEquals(key, MoonKeys.Embrion))
-            {
-                return SpawnWeightTable.MoonTier.OffenseMarchEmbrion;
-            }
+            if (KeyEquals(key, MoonKeys.Assurance))
+                return SpawnWeightTable.MoonTier.Assurance;
+            if (KeyEquals(key, MoonKeys.Vow))
+                return SpawnWeightTable.MoonTier.Vow;
+            if (KeyEquals(key, MoonKeys.Offense))
+                return SpawnWeightTable.MoonTier.Offense;
+            if (KeyEquals(key, MoonKeys.March))
+                return SpawnWeightTable.MoonTier.March;
             if (KeyEquals(key, MoonKeys.Adamance))
                 return SpawnWeightTable.MoonTier.Adamance;
-            if (KeyEquals(key, MoonKeys.Rend)
-                || KeyEquals(key, MoonKeys.Dine))
-            {
-                return SpawnWeightTable.MoonTier.RendDine;
-            }
-            if (KeyEquals(key, MoonKeys.Titan)
-                || KeyEquals(key, MoonKeys.Artifice)
-                || KeyEquals(key, MoonKeys.Liquidation))
-            {
-                return SpawnWeightTable.MoonTier.TitanArtificeLiquidation;
-            }
+            if (KeyEquals(key, MoonKeys.Embrion))
+                return SpawnWeightTable.MoonTier.Embrion;
+            if (KeyEquals(key, MoonKeys.Rend))
+                return SpawnWeightTable.MoonTier.Rend;
+            if (KeyEquals(key, MoonKeys.Dine))
+                return SpawnWeightTable.MoonTier.Dine;
+            if (KeyEquals(key, MoonKeys.Titan))
+                return SpawnWeightTable.MoonTier.Titan;
+            if (KeyEquals(key, MoonKeys.Artifice))
+                return SpawnWeightTable.MoonTier.Artifice;
+            if (KeyEquals(key, MoonKeys.Liquidation))
+                return SpawnWeightTable.MoonTier.Liquidation;
 
             return moon.HasTag(Tags.Paid)
                 ? SpawnWeightTable.MoonTier.Paid

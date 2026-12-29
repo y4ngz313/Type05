@@ -135,6 +135,7 @@ namespace Y4NGZType05
                 _harmony = new Harmony(PluginInfo.PLUGIN_GUID);
                 Patches.Type05RoundResets.Register();
                 RoundResetPatches.Install(_harmony, Log.LogError);
+                ServerPlayerHealthPatches.Install(_harmony, Log.LogError);
                 _harmony.PatchAll(typeof(Plugin).Assembly);
 
                 if (!ModConfig.Enabled.Value)

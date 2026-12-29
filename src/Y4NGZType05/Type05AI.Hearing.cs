@@ -62,7 +62,8 @@ namespace Y4NGZType05
             if ((uint)slot >= (uint)round.allPlayerScripts.Length)
                 return;
 
-            Admit(round, Type05NoiseTable.Describe(source, slot, ToPoint(position), crouched, sprinting).FromClient(player.actualClientId), key);
+            Type05Noise noise = Type05NoiseTable.Describe(source, slot, ToPoint(position), crouched, sprinting).FromClient(player.actualClientId);
+            Admit(round, source == Type05NoiseSource.Footstep ? noise.InShoes(Type05ArmoryBridge.StepNoiseShare(slot)) : noise, key);
         }
 
         /// <summary>Host: an explosion large enough to count, from no player; throttled and queued for the next update.</summary>

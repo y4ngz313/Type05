@@ -98,7 +98,8 @@ namespace Y4NGZMonsters.Shared
             type.EnemySize = giant ? EnemySize.Giant : EnemySize.Tiny;
             type.WaterType = EnemyWaterType.LandOnly;
             type.pushPlayerDistance = type.pushPlayerForce = 0f;
-            CreatureSfx.Apply(type, ai);
+            cues.TryGetValue("squeal", out AudioClip squeal);
+            CreatureSfx.Apply(type, ai, hitVoice: giant ? null : squeal, death: giant ? null : squeal);
 
             // Register even on peers with disabled natural spawning. Only the host rolls these weights.
             var weights = new Weights(table, settings, log);
@@ -119,21 +120,26 @@ namespace Y4NGZMonsters.Shared
             body.center = Vector3.up * (giant ? 7.1f : 0.28f);
             body.size = giant ? new Vector3(3.5f, 3.6f, 5.5f) : new Vector3(0.28f, 0.42f, 0.38f);
             MakeKinematic(ai.gameObject);
-            if (giant)
-                return;
-            var hit = new GameObject("Collision");
-            hit.transform.SetParent(ai.transform, false);
-            TrySetTag(hit, "Enemy", log);
-            TrySetLayer(hit, "Enemies", log);
+            if (giant) return; // Four moving hit triggers are bound to the planted feet by the rig.
+            var hit = HitTrigger(ai, "Collision", log);
             var box = hit.AddComponent<BoxCollider>();
             box.center = body.center;
             box.size = body.size * 1.2f;
             box.isTrigger = true;
+        }
+
+        internal static GameObject HitTrigger(EnemyAI ai, string name, ManualLogSource log)
+        {
+            var hit = new GameObject(name);
+            hit.transform.SetParent(ai.transform, false);
+            TrySetTag(hit, "Enemy", log);
+            TrySetLayer(hit, "Enemies", log);
             MakeKinematic(hit);
             var collision = hit.AddComponent<EnemyAICollisionDetect>();
             collision.mainScript = ai;
             collision.alwaysAllowHitting = true;
             collision.canCollideWithEnemies = true;
+            return hit;
         }
 
         private static void MakeKinematic(GameObject go)

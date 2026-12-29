@@ -86,13 +86,14 @@ namespace Y4NGZType05
         }
 
         // A destroy without a despawn (a scene unload) still releases the scan's player, light and texture, this
-        // machine's held victim, the welds and seal guards it shows and the blood's textures, prints and drops, and drops
-        // the director.
+        // machine's held victim, the welds and seal guards it shows, the torch and weld materials, and the blood's
+        // textures, prints and drops, and drops the director.
         public override void OnDestroy()
         {
             ReleaseCatchHere("destroy");
             DisposeScan("destroy");
             ReleaseDoorsHere("destroy");
+            OnNetworkDespawnTorch();
             DropDirector();
             CleanupLoosePlates(log: false);
             ReleaseBlood("destroy");

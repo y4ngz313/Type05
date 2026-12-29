@@ -57,6 +57,10 @@ namespace Y4NGZType05
 
         /// <summary>This noise carrying the acting player's client id.</summary>
         public Type05Noise FromClient(ulong clientId) => new Type05Noise(Source, Slot, Position, Loudness, Kind, Extra, true, clientId);
+
+        /// <summary>This noise as loud as quiet shoes leave it: share of a footstep, every other source unchanged.</summary>
+        public Type05Noise InShoes(float share) => Source != Type05NoiseSource.Footstep ? this
+            : new Type05Noise(Source, Slot, Position, Type05StepShare.Loudness(Loudness, share), Kind, Extra, HasClient, ClientId);
     }
 
     /// <summary>The hearing table: each source's loudness, range kind and whether it is an extra noise.</summary>

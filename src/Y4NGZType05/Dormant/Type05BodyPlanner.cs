@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace Y4NGZType05
@@ -30,8 +31,11 @@ namespace Y4NGZType05
 
     internal interface IType05SpotSource
     {
-        /// <summary>Finds a spot that follows the rule and lies in none of the excluded rooms.</summary>
-        bool TryFindSpot(Type05PlacementRule rule, IReadOnlyCollection<int> excludedRooms, out Type05Spot spot);
+        /// <summary>
+        /// Looks for a spot that follows the rule and lies in none of the excluded rooms, in as many steps as it
+        /// takes. Answers through found, at most once, before its last step; no answer means no spot.
+        /// </summary>
+        IEnumerator FindSpot(Type05PlacementRule rule, IReadOnlyCollection<int> excludedRooms, Action<Type05Spot> found);
     }
 
     internal readonly struct Type05PlannedBody
@@ -50,38 +54,45 @@ namespace Y4NGZType05
     internal static class Type05BodyPlanner
     {
         /// <summary>
-        /// Fills result with up to count bodies. When neither rule finds a spot the plan ends with the
-        /// bodies it has.
+        /// Fills result with up to count bodies, one step of the search per move. When neither rule finds a spot the
+        /// plan ends with the bodies it has.
         /// </summary>
-        public static void Plan(int count, Random random, IType05SpotSource spots, List<Type05PlannedBody> result)
+        public static IEnumerator Plan(int count, Random random, IType05SpotSource spots, List<Type05PlannedBody> result)
         {
             result.Clear();
-            if (count <= 0)
-            {
-                return;
-            }
-
             List<int> usedRooms = new List<int>();
+            Type05Spot? spot = null;
+            Action<Type05Spot> found = answer => spot = answer;
             for (int i = 0; i < count; i++)
             {
                 Type05PlacementRule first = random.Next(2) == 0
                     ? Type05PlacementRule.BackToWall
                     : Type05PlacementRule.FreeStanding;
+                Type05PlacementRule other = first == Type05PlacementRule.BackToWall
+                    ? Type05PlacementRule.FreeStanding
+                    : Type05PlacementRule.BackToWall;
                 Type05PlacementRule rule = first;
-                Type05Spot spot;
-                if (!spots.TryFindSpot(rule, usedRooms, out spot))
+                spot = null;
+                for (int ask = 0; ask < 2 && !spot.HasValue; ask++)
                 {
-                    rule = first == Type05PlacementRule.BackToWall
-                        ? Type05PlacementRule.FreeStanding
-                        : Type05PlacementRule.BackToWall;
-                    if (!spots.TryFindSpot(rule, usedRooms, out spot))
+                    rule = ask == 0 ? first : other;
+                    IEnumerator search = spots.FindSpot(rule, usedRooms, found);
+                    try
                     {
-                        return;
+                        while (search.MoveNext())
+                            yield return null;
+                    }
+                    finally
+                    {
+                        (search as IDisposable)?.Dispose();
                     }
                 }
 
-                result.Add(new Type05PlannedBody(spot, rule));
-                usedRooms.Add(spot.Room);
+                if (!spot.HasValue)
+                    yield break;
+
+                result.Add(new Type05PlannedBody(spot.Value, rule));
+                usedRooms.Add(spot.Value.Room);
             }
         }
     }

@@ -17,159 +17,178 @@ namespace Y4NGZMonsters.Shared
         /// <summary>Largest accepted <c>SpawnWeightMultiplier</c> config value.</summary>
         internal const float MaximumMultiplier = 5f;
 
-        /// <summary>Eye Monster: readable counterplay, present from early moons.</summary>
+        /// <summary>Early counterplay on most moons, with a preference for facilities.</summary>
         internal static readonly SpawnWeightTable EyeMonster = new SpawnWeightTable(
-            defaultWeight: 5,
-            experimentation: 3, assuranceVow: 5, offenseMarchEmbrion: 7,
-            adamance: 9, rendDine: 11, titanArtificeLiquidation: 13, paid: 10,
+            defaultWeight: 4, paid: 6,
+            experimentation: 4, assurance: 5, vow: 4, offense: 6, march: 5, adamance: 7,
+            embrion: 3, rend: 6, dine: 7, titan: 9, artifice: 9,
             facility: 1f, mansion: 0.75f, mineshaft: 0.75f, other: 0.75f,
             mansionFirst: false, broadInteriorTags: true);
 
-        /// <summary>Simon Says: rare early, favours facility layouts.</summary>
+        /// <summary>Rare on early routes and absent from Experimentation by default.</summary>
         internal static readonly SpawnWeightTable SimonSays = new SpawnWeightTable(
-            defaultWeight: 3,
-            experimentation: 1, assuranceVow: 3, offenseMarchEmbrion: 5,
-            adamance: 7, rendDine: 9, titanArtificeLiquidation: 11, paid: 8,
+            defaultWeight: 1, paid: 3,
+            experimentation: 0, assurance: 1, vow: 1, offense: 3, march: 2, adamance: 3,
+            embrion: 1, rend: 3, dine: 4, titan: 6, artifice: 6,
             facility: 1.25f, mansion: 1f, mineshaft: 0.5f, other: 0.75f,
             mansionFirst: false, broadInteriorTags: true);
 
-        /// <summary>Hushdoll: rare early, favours ornate and eerie interiors.</summary>
+        /// <summary>Favours ornate interiors and Dine.</summary>
         internal static readonly SpawnWeightTable Hushdoll = new SpawnWeightTable(
-            defaultWeight: 3,
-            experimentation: 1, assuranceVow: 3, offenseMarchEmbrion: 5,
-            adamance: 7, rendDine: 9, titanArtificeLiquidation: 11, paid: 8,
+            defaultWeight: 2, paid: 4,
+            experimentation: 1, assurance: 2, vow: 3, offense: 2, march: 3, adamance: 4,
+            embrion: 2, rend: 6, dine: 8, titan: 4, artifice: 5,
             facility: 1f, mansion: 1.25f, mineshaft: 0.5f, other: 0.75f,
             mansionFirst: true, broadInteriorTags: true);
 
-        /// <summary>Warden: common on every normal moon, favours facility layouts.</summary>
-        internal static readonly SpawnWeightTable Warden = new SpawnWeightTable(
-            defaultWeight: 6,
-            experimentation: 4, assuranceVow: 6, offenseMarchEmbrion: 8,
-            adamance: 10, rendDine: 11, titanArtificeLiquidation: 13, paid: 10,
-            facility: 1.25f, mansion: 0.75f, mineshaft: 0.5f, other: 0.75f,
-            mansionFirst: false, broadInteriorTags: true);
-
-        /// <summary>Type-05: starts from the Hushdoll's numbers.</summary>
-        internal static readonly SpawnWeightTable Type05 = new SpawnWeightTable(
-            defaultWeight: 3,
-            experimentation: 1, assuranceVow: 3, offenseMarchEmbrion: 5,
-            adamance: 7, rendDine: 9, titanArtificeLiquidation: 11, paid: 8,
-            facility: 1f, mansion: 1.25f, mineshaft: 0.5f, other: 0.75f,
-            mansionFirst: true, broadInteriorTags: true);
-
-        /// <summary>Harmonic: passive, common, facility-leaning.</summary>
+        /// <summary>Favours facilities, particularly on industrial routes.</summary>
         internal static readonly SpawnWeightTable Harmonic = new SpawnWeightTable(
-            defaultWeight: 6,
-            experimentation: 4, assuranceVow: 6, offenseMarchEmbrion: 8,
-            adamance: 10, rendDine: 12, titanArtificeLiquidation: 14, paid: 10,
+            defaultWeight: 4, paid: 6,
+            experimentation: 4, assurance: 5, vow: 4, offense: 7, march: 5, adamance: 5,
+            embrion: 3, rend: 5, dine: 5, titan: 7, artifice: 8,
             facility: 1f, mansion: 0.75f, mineshaft: 0.5f, other: 0.5f,
             mansionFirst: false, broadInteriorTags: false);
 
-        /// <summary>Passenger: rare early, favours haunted mansion-like interiors.</summary>
+        /// <summary>Favours haunted interiors and Rend.</summary>
         internal static readonly SpawnWeightTable Passenger = new SpawnWeightTable(
-            defaultWeight: 3,
-            experimentation: 1, assuranceVow: 3, offenseMarchEmbrion: 5,
-            adamance: 7, rendDine: 9, titanArtificeLiquidation: 11, paid: 8,
+            defaultWeight: 1, paid: 3,
+            experimentation: 0, assurance: 1, vow: 2, offense: 1, march: 2, adamance: 3,
+            embrion: 1, rend: 7, dine: 4, titan: 3, artifice: 5,
             facility: 1f, mansion: 1.25f, mineshaft: 0.5f, other: 0.75f,
             mansionFirst: true, broadInteriorTags: true);
 
-        /// <summary>Boiled One: starts from the Passenger's numbers as the other intangible inside haunt.</summary>
-        internal static readonly SpawnWeightTable BoiledOne = new SpawnWeightTable(
-            defaultWeight: 3,
-            experimentation: 1, assuranceVow: 3, offenseMarchEmbrion: 5,
-            adamance: 7, rendDine: 9, titanArtificeLiquidation: 11, paid: 8,
-            facility: 1f, mansion: 1.25f, mineshaft: 0.5f, other: 0.75f,
-            mansionFirst: true, broadInteriorTags: true);
-
-        /// <summary>Anklager: starts from the Boiled One's numbers as the other unkillable inside watcher.</summary>
-        internal static readonly SpawnWeightTable Anklager = new SpawnWeightTable(
-            defaultWeight: 3,
-            experimentation: 1, assuranceVow: 3, offenseMarchEmbrion: 5,
-            adamance: 7, rendDine: 9, titanArtificeLiquidation: 11, paid: 8,
-            facility: 1f, mansion: 1.25f, mineshaft: 0.5f, other: 0.75f,
-            mansionFirst: true, broadInteriorTags: true);
-
-        /// <summary>Snipjack: below Harmonic early, clear late-moon presence.</summary>
+        /// <summary>More common around industrial sites and on late routes.</summary>
         internal static readonly SpawnWeightTable Snipjack = new SpawnWeightTable(
-            defaultWeight: 4,
-            experimentation: 2, assuranceVow: 4, offenseMarchEmbrion: 6,
-            adamance: 8, rendDine: 10, titanArtificeLiquidation: 12, paid: 9,
+            defaultWeight: 3, paid: 5,
+            experimentation: 1, assurance: 3, vow: 2, offense: 5, march: 4, adamance: 6,
+            embrion: 2, rend: 5, dine: 5, titan: 8, artifice: 9,
             facility: 1f, mansion: 0.75f, mineshaft: 0.5f, other: 0.5f,
             mansionFirst: false, broadInteriorTags: false);
 
-        /// <summary>Locust: starts from the Kettleman's numbers as the other single lethal inside hunter.</summary>
-        internal static readonly SpawnWeightTable Locust = new SpawnWeightTable(
-            defaultWeight: 6,
-            experimentation: 4, assuranceVow: 6, offenseMarchEmbrion: 8,
-            adamance: 10, rendDine: 12, titanArtificeLiquidation: 14, paid: 10,
-            facility: 1f, mansion: 1f, mineshaft: 0.5f, other: 0.75f,
-            mansionFirst: false, broadInteriorTags: true);
-
-        /// <summary>Crooked Choir: facility 15, manor 20, mineshaft/unknown 10 on normal moons.</summary>
+        /// <summary>Rare early, with a preference for manors.</summary>
         internal static readonly SpawnWeightTable CrookedChoir = new SpawnWeightTable(
-            defaultWeight: 15,
-            experimentation: 15, assuranceVow: 15, offenseMarchEmbrion: 15,
-            adamance: 15, rendDine: 15, titanArtificeLiquidation: 15, paid: 15,
+            defaultWeight: 3, paid: 5,
+            experimentation: 2, assurance: 3, vow: 4, offense: 4, march: 5, adamance: 6,
+            embrion: 2, rend: 7, dine: 7, titan: 8, artifice: 9,
             facility: 1f, mansion: 20f / 15f, mineshaft: 10f / 15f, other: 10f / 15f,
             mansionFirst: true, broadInteriorTags: true);
 
-        /// <summary>
-        /// Beetle Bull: daytime herd grazer, common on open moons (Assurance, Vow, Adamance),
-        /// rare on Rend/Dine and Titan. It lives outside, so every interior multiplier is 1.
-        /// </summary>
+        /// <summary>Daytime herds favour Assurance and Offense.</summary>
         internal static readonly SpawnWeightTable BeetleBull = new SpawnWeightTable(
-            defaultWeight: 15,
-            experimentation: 12, assuranceVow: 25, offenseMarchEmbrion: 20,
-            adamance: 25, rendDine: 4, titanArtificeLiquidation: 3, paid: 12,
+            defaultWeight: 6, paid: 5,
+            experimentation: 7, assurance: 15, vow: 10, offense: 13, march: 8, adamance: 12,
+            embrion: 2, rend: 1, dine: 1, titan: 0, artifice: 4,
+            preferred: Habitat.Open | Habitat.Dry,
             facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
             mansionFirst: false, broadInteriorTags: true);
 
-        /// <summary>
-        /// Crestfowl: a solitary daytime bird, most common on the open temperate moons (Assurance, Vow, Adamance),
-        /// rare in snow and on the late moons. It lives outside, so every interior multiplier is 1.
-        /// </summary>
+        /// <summary>Solitary daytime bird most common on Adamance.</summary>
         internal static readonly SpawnWeightTable Crestfowl = new SpawnWeightTable(
-            defaultWeight: 10,
-            experimentation: 10, assuranceVow: 20, offenseMarchEmbrion: 16,
-            adamance: 22, rendDine: 4, titanArtificeLiquidation: 4, paid: 10,
+            defaultWeight: 7, paid: 6,
+            experimentation: 9, assurance: 11, vow: 10, offense: 8, march: 8, adamance: 15,
+            embrion: 2, rend: 2, dine: 2, titan: 1, artifice: 6,
+            preferred: Habitat.Open | Habitat.Rocky,
             facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
             mansionFirst: false, broadInteriorTags: true);
 
-        // Both roam outdoors. The elephant is a rare singleton, the hares arrive in pairs.
+        /// <summary>Only Vow, March and Artifice by default. A host can opt another moon in.</summary>
         internal static readonly SpawnWeightTable BlindElephant = new SpawnWeightTable(
-            defaultWeight: 5, experimentation: 3, assuranceVow: 8, offenseMarchEmbrion: 10,
-            adamance: 8, rendDine: 3, titanArtificeLiquidation: 2, paid: 5,
+            defaultWeight: 0, paid: 0,
+            experimentation: 0, assurance: 0, vow: 3, offense: 0, march: 5, adamance: 0,
+            embrion: 0, rend: 0, dine: 0, titan: 0, artifice: 2,
             facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
             mansionFirst: false, broadInteriorTags: true);
 
+        /// <summary>Daytime pairs favour Vow and March.</summary>
         internal static readonly SpawnWeightTable RingEar = new SpawnWeightTable(
-            defaultWeight: 14, experimentation: 12, assuranceVow: 22, offenseMarchEmbrion: 18,
-            adamance: 20, rendDine: 8, titanArtificeLiquidation: 6, paid: 12,
+            defaultWeight: 7, paid: 6,
+            experimentation: 8, assurance: 7, vow: 18, offense: 6, march: 16, adamance: 11,
+            embrion: 2, rend: 4, dine: 4, titan: 1, artifice: 6,
+            preferred: Habitat.Open | Habitat.Woodland,
             facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
             mansionFirst: false, broadInteriorTags: true);
 
-        /// <summary>Moon groups that share one authored weight.</summary>
+        /// <summary>Stalker of forests and snowy wilderness.</summary>
+        internal static readonly SpawnWeightTable Moder = new SpawnWeightTable(
+            defaultWeight: 4, paid: 6,
+            experimentation: 2, assurance: 4, vow: 10, offense: 5, march: 12, adamance: 8,
+            embrion: 1, rend: 14, dine: 14, titan: 3, artifice: 6,
+            preferred: Habitat.Woodland | Habitat.Snow,
+            facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
+            mansionFirst: false, broadInteriorTags: true);
+
+        /// <summary>Dusk predator most common on Adamance and Artifice.</summary>
+        internal static readonly SpawnWeightTable Gryphon = new SpawnWeightTable(
+            defaultWeight: 2, paid: 4,
+            experimentation: 0, assurance: 4, vow: 5, offense: 8, march: 6, adamance: 10,
+            embrion: 1, rend: 2, dine: 2, titan: 0, artifice: 9,
+            preferred: Habitat.Open | Habitat.Rocky,
+            facility: 1f, mansion: 1f, mineshaft: 1f, other: 1f,
+            mansionFirst: false, broadInteriorTags: true);
+
+        // Unchanged moon progression for the other packages.
+        internal static readonly SpawnWeightTable Warden = new SpawnWeightTable(
+            defaultWeight: 6, paid: 10,
+            experimentation: 4, assurance: 6, vow: 6, offense: 8, march: 8, adamance: 10,
+            embrion: 8, rend: 11, dine: 11, titan: 13, artifice: 13,
+            facility: 1.25f, mansion: 0.75f, mineshaft: 0.5f, other: 0.75f,
+            mansionFirst: false, broadInteriorTags: true);
+
+        internal static readonly SpawnWeightTable Type05 = new SpawnWeightTable(
+            defaultWeight: 3, paid: 8,
+            experimentation: 1, assurance: 3, vow: 3, offense: 5, march: 5, adamance: 7,
+            embrion: 5, rend: 9, dine: 9, titan: 11, artifice: 11,
+            facility: 1f, mansion: 1.25f, mineshaft: 0.5f, other: 0.75f,
+            mansionFirst: true, broadInteriorTags: true);
+
+        // Dine's own indoor weights add up to about 104, a fraction of the other hard moons', so the three Phenomena
+        // creatures weigh little there: together about 7% of its picks, as on those moons.
+        internal static readonly SpawnWeightTable BoiledOne = new SpawnWeightTable(
+            defaultWeight: 3, paid: 8,
+            experimentation: 1, assurance: 3, vow: 3, offense: 5, march: 5, adamance: 7,
+            embrion: 5, rend: 9, dine: 2, titan: 11, artifice: 11,
+            facility: 1f, mansion: 1.25f, mineshaft: 0.5f, other: 0.75f,
+            mansionFirst: true, broadInteriorTags: true);
+
+        internal static readonly SpawnWeightTable Anklager = new SpawnWeightTable(
+            defaultWeight: 3, paid: 8,
+            experimentation: 1, assurance: 3, vow: 3, offense: 5, march: 5, adamance: 7,
+            embrion: 5, rend: 9, dine: 2, titan: 11, artifice: 11,
+            facility: 1f, mansion: 1.25f, mineshaft: 0.5f, other: 0.75f,
+            mansionFirst: true, broadInteriorTags: true);
+
+        internal static readonly SpawnWeightTable Locust = new SpawnWeightTable(
+            defaultWeight: 6, paid: 10,
+            experimentation: 4, assurance: 6, vow: 6, offense: 8, march: 8, adamance: 10,
+            embrion: 8, rend: 12, dine: 4, titan: 14, artifice: 14,
+            facility: 1f, mansion: 1f, mineshaft: 0.5f, other: 0.75f,
+            mansionFirst: false, broadInteriorTags: true);
+
+        /// <summary>Exact vanilla moons, excluded locations and modded fallbacks.</summary>
         internal enum MoonTier
         {
-            /// <summary>No moon context, or a free moon without an authored tier.</summary>
+            /// <summary>No moon context, or a free or unclassified custom moon.</summary>
             Default,
-            /// <summary>Company, unimplemented and test moons: never spawns.</summary>
+            /// <summary>Company, unimplemented and test moons have zero base weight.</summary>
             Disabled,
-            /// <summary>Experimentation.</summary>
             Experimentation,
-            /// <summary>Assurance and Vow.</summary>
-            AssuranceVow,
-            /// <summary>Offense, March and Embrion.</summary>
-            OffenseMarchEmbrion,
-            /// <summary>Adamance.</summary>
+            Assurance,
+            Vow,
+            Offense,
+            March,
             Adamance,
-            /// <summary>Rend and Dine.</summary>
-            RendDine,
-            /// <summary>Titan, Artifice and Liquidation.</summary>
-            TitanArtificeLiquidation,
+            Embrion,
+            Rend,
+            Dine,
+            Titan,
+            Artifice,
+            Liquidation,
             /// <summary>Any other paid moon, including modded moons tagged paid.</summary>
             Paid,
         }
+
+        [Flags]
+        internal enum Habitat { Unknown = 0, Open = 1, Woodland = 2, Rocky = 4, Snow = 8, Dry = 16, Barren = 32 }
 
         /// <summary>Interior archetypes that share one authored multiplier.</summary>
         internal enum Interior
@@ -188,20 +207,10 @@ namespace Y4NGZMonsters.Shared
 
         /// <summary>Weight without moon context, and for free moons without a tier.</summary>
         internal readonly int DefaultWeight;
-        /// <summary>Experimentation weight.</summary>
-        internal readonly int Experimentation;
-        /// <summary>Assurance and Vow weight.</summary>
-        internal readonly int AssuranceVow;
-        /// <summary>Offense, March and Embrion weight.</summary>
-        internal readonly int OffenseMarchEmbrion;
-        /// <summary>Adamance weight.</summary>
-        internal readonly int Adamance;
-        /// <summary>Rend and Dine weight.</summary>
-        internal readonly int RendDine;
-        /// <summary>Titan, Artifice and Liquidation weight.</summary>
-        internal readonly int TitanArtificeLiquidation;
-        /// <summary>Weight for other paid moons.</summary>
-        internal readonly int Paid;
+        internal readonly Habitat Preferred;
+        private readonly int Paid;
+        private readonly int Experimentation, Assurance, Vow, Offense, March, Adamance;
+        private readonly int Embrion, Rend, Dine, Titan, Artifice;
         /// <summary>Facility interior multiplier.</summary>
         internal readonly float Facility;
         /// <summary>Mansion interior multiplier.</summary>
@@ -221,34 +230,57 @@ namespace Y4NGZMonsters.Shared
 
         private SpawnWeightTable(
             int defaultWeight,
-            int experimentation,
-            int assuranceVow,
-            int offenseMarchEmbrion,
-            int adamance,
-            int rendDine,
-            int titanArtificeLiquidation,
             int paid,
+            int experimentation,
+            int assurance,
+            int vow,
+            int offense,
+            int march,
+            int adamance,
+            int embrion,
+            int rend,
+            int dine,
+            int titan,
+            int artifice,
             float facility,
             float mansion,
             float mineshaft,
             float other,
             bool mansionFirst,
-            bool broadInteriorTags)
+            bool broadInteriorTags,
+            Habitat preferred = Habitat.Unknown)
         {
             DefaultWeight = defaultWeight;
-            Experimentation = experimentation;
-            AssuranceVow = assuranceVow;
-            OffenseMarchEmbrion = offenseMarchEmbrion;
-            Adamance = adamance;
-            RendDine = rendDine;
-            TitanArtificeLiquidation = titanArtificeLiquidation;
+            Preferred = preferred;
             Paid = paid;
+            Experimentation = experimentation;
+            Assurance = assurance;
+            Vow = vow;
+            Offense = offense;
+            March = march;
+            Adamance = adamance;
+            Embrion = embrion;
+            Rend = rend;
+            Dine = dine;
+            Titan = titan;
+            Artifice = artifice;
             Facility = facility;
             Mansion = mansion;
             Mineshaft = mineshaft;
             Other = other;
             MansionFirst = mansionFirst;
             BroadInteriorTags = broadInteriorTags;
+        }
+
+        // Explicit terrain tags can reduce the generic custom-moon weight.
+        // Absence of tags is not evidence of unsuitable terrain. Mixed terrain
+        // only needs one matching tag. Never enable a zero-weight species here.
+        internal int GetMoonWeight(MoonTier tier, Habitat actual)
+        {
+            int weight = GetMoonWeight(tier);
+            if ((tier != MoonTier.Default && tier != MoonTier.Paid) || Preferred == Habitat.Unknown ||
+                actual == Habitat.Unknown || (actual & Preferred) != 0) return weight;
+            return (weight + 1) / 2;
         }
 
         /// <summary>Returns the authored base weight for a moon tier.</summary>
@@ -258,11 +290,17 @@ namespace Y4NGZMonsters.Shared
             {
                 case MoonTier.Disabled: return 0;
                 case MoonTier.Experimentation: return Experimentation;
-                case MoonTier.AssuranceVow: return AssuranceVow;
-                case MoonTier.OffenseMarchEmbrion: return OffenseMarchEmbrion;
+                case MoonTier.Assurance: return Assurance;
+                case MoonTier.Vow: return Vow;
+                case MoonTier.Offense: return Offense;
+                case MoonTier.March: return March;
                 case MoonTier.Adamance: return Adamance;
-                case MoonTier.RendDine: return RendDine;
-                case MoonTier.TitanArtificeLiquidation: return TitanArtificeLiquidation;
+                case MoonTier.Embrion: return Embrion;
+                case MoonTier.Rend: return Rend;
+                case MoonTier.Dine: return Dine;
+                case MoonTier.Liquidation: // Retain Titan's weight if a mod implements Liquidation.
+                case MoonTier.Titan: return Titan;
+                case MoonTier.Artifice: return Artifice;
                 case MoonTier.Paid: return Paid;
                 default: return DefaultWeight;
             }

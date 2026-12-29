@@ -117,6 +117,14 @@ namespace Y4NGZType05
             _bodyCount = Math.Max(0, bodyCount);
         }
 
+        // Only the host's delayed placement can populate an already open round. Preserve its
+        // original landing time, wake roll and any mind a direct spawn has already created.
+        internal void FinishPlacement(int bodyCount)
+        {
+            if (!_closed && _bodyCount == 0)
+                _bodyCount = Math.Max(0, bodyCount);
+        }
+
         /// <summary>The first call per round wins: it picks the earliest wake time inside the window.</summary>
         public void NoteLanded(double now, Type05WakeWindow window, Random random)
         {

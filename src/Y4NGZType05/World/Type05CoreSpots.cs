@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using DunGen;
 using UnityEngine;
@@ -35,9 +36,11 @@ namespace Y4NGZType05.World
 
         internal Type05PlacementSpec FreeStanding { get; }
 
-        public bool TryFindSpot(Type05PlacementRule rule, IReadOnlyCollection<int> excludedRooms, out Type05Spot spot)
+        /// <summary>Asked by Core's search between two pieces of work: true hands the frame back. Null never does.</summary>
+        internal Func<bool> SliceSpent { get; set; }
+
+        public IEnumerator FindSpot(Type05PlacementRule rule, IReadOnlyCollection<int> excludedRooms, Action<Type05Spot> found)
         {
-            spot = default;
             Type05PlacementSpec spec = rule == Type05PlacementRule.BackToWall ? BackToWall : FreeStanding;
             InteriorPlacementRole role;
             FixtureFootprint footprint;
@@ -65,10 +68,23 @@ namespace Y4NGZType05.World
                 RequireDoorwayApproachPath = spec.RequireDoorwayApproachPath,
                 DebugLabel = Label,
             };
-            if (!InteriorPlacementService.TryBuildPlan(request, out InteriorPlacementPlan plan) || plan == null)
+            InteriorPlacementPlan plan = null;
+            IEnumerator build = InteriorPlacementService.TryBuildPlanBudgeted(
+                request, (ok, answer) => plan = ok ? answer : null, () => SliceSpent != null && SliceSpent());
+            try
+            {
+                while (build.MoveNext())
+                    yield return null;
+            }
+            finally
+            {
+                (build as IDisposable)?.Dispose();
+            }
+
+            if (plan == null)
             {
                 LogAttempt(rule, spec.Role, "plan-fail");
-                return false;
+                yield break;
             }
 
             PlacementPose pose = plan.Pose;
@@ -78,7 +94,7 @@ namespace Y4NGZType05.World
                     out FixtureReservationHandle handle, out FixtureReservationConflict conflict))
             {
                 LogAttempt(rule, spec.Role, "reserve-conflict:" + conflict.ExistingLabel + "/" + conflict.ExistingSource);
-                return false;
+                yield break;
             }
 
             _reservations.Add(handle);
@@ -90,9 +106,8 @@ namespace Y4NGZType05.World
             }
 
             Vector3 p = pose.Position;
-            spot = new Type05Spot(p.x, p.y, p.z, yaw, roomId);
             LogAttempt(rule, spec.Role, FormattableString.Invariant($"ok tile='{pose.TileName}' pos=({p.x:F2},{p.y:F2},{p.z:F2}) yaw={yaw:F1}"));
-            return true;
+            found(new Type05Spot(p.x, p.y, p.z, yaw, roomId));
         }
 
         /// <summary>Releases the reservation of the spot at this index in spot order; false when it holds none.</summary>

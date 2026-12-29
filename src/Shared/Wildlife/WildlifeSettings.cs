@@ -31,7 +31,7 @@ namespace Y4NGZMonsters.Shared
                     MaxCount = config.Bind("Spawning", "MaxCount", 4,
                         new ConfigDescription("Maximum hares. Even caps allow pairs, odd caps spawn singly. Applies on restart.",
                             new AcceptableValueRange<int>(1, 12)));
-                WalkSpeed = config.Bind("Behavior", "WalkSpeed", elephant ? 1.7f : 1.8f,
+                WalkSpeed = config.Bind("Behavior", "WalkSpeed", elephant ? 1.4f : 1.8f,
                     new ConfigDescription("Roaming speed in metres per second.", new AcceptableValueRange<float>(0.5f, 3f)));
                 if (elephant)
                 {
